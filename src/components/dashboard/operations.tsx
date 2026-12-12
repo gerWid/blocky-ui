@@ -13,8 +13,10 @@ import {
   CardTitle,
 } from "~/components/ui/card";
 import { useServerCommand } from "~/hooks/use-server-command";
+import { useT } from "~/i18n/provider";
 
 export function Operations({ controls }: { controls?: ReactNode }) {
+  const t = useT().operations;
   const command = useServerCommand("maintenance");
   const clearCache = useCallback(
     () => command.execute({ action: "clearCache" }),
@@ -30,12 +32,10 @@ export function Operations({ controls }: { controls?: ReactNode }) {
         <CardTitle className="flex flex-wrap items-center justify-between gap-2">
           <span className="flex items-center gap-2">
             <Activity className="h-5 w-5" />
-            Operations
+            {t.title}
           </span>
         </CardTitle>
-        <CardDescription>
-          Perform maintenance operations on the DNS server
-        </CardDescription>
+        <CardDescription>{t.description}</CardDescription>
       </CardHeader>
       <CardContent>
         <ActionLayout controls={controls}>
@@ -48,7 +48,7 @@ export function Operations({ controls }: { controls?: ReactNode }) {
               disabled={command.isPending}
             >
               <XCircle className="h-4 w-4" />
-              Clear DNS Cache
+              {t.clearCache}
             </Button>
             <Button
               size="responsive"
@@ -58,7 +58,7 @@ export function Operations({ controls }: { controls?: ReactNode }) {
               disabled={command.isPending}
             >
               <Shield className="h-4 w-4" />
-              Reload Allow/Denylists
+              {t.refreshLists}
             </Button>
           </div>
         </ActionLayout>

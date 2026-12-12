@@ -13,6 +13,7 @@ export function demoServers(count: DemoServerCount) {
     name: ["Home", "Office", "Backup"][index] ?? `Server ${index + 1}`,
     hasLogs: true,
     hasMappedLogs: false,
+    hasConfig: false,
   }));
 }
 

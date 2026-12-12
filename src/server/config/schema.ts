@@ -12,6 +12,15 @@ const databaseTargetSchema = z.strictObject({
   options: z.record(z.string(), z.json()).optional(),
 });
 
+const blockyConfigSchema = z.strictObject({
+  file: z.string().min(1),
+  pathMap: z.record(z.string().min(1), z.string().min(1)).default({}),
+  backups: z.number().int().min(1).max(100).default(7),
+  backupDirectory: z.string().min(1).optional(),
+  container: z.string().min(1).optional(),
+  restartTimeout: z.number().int().min(5).max(600).default(90),
+});
+
 const sourceSchema = z
   .discriminatedUnion("type", [
     z.strictObject({
@@ -61,6 +70,18 @@ const configurationSchema = z
   .strictObject({
     instanceName: z.string().min(1).optional(),
     demoMode: z.boolean().default(false),
+    auth: z
+      .strictObject({
+        password: z.string().min(8),
+        sessionDays: z.number().int().min(1).max(365).default(30),
+      })
+      .optional(),
+    docker: z
+      .union([
+        z.strictObject({ socket: z.string().min(1) }),
+        z.strictObject({ url: z.url({ protocol: /^https?$/u }) }),
+      ])
+      .default({ socket: "/var/run/docker.sock" }),
     servers: z
       .record(
         idSchema,
@@ -74,6 +95,7 @@ const configurationSchema = z
               hostname: z.string().min(1).optional(),
             })
             .optional(),
+          blockyConfig: blockyConfigSchema.optional(),
         }),
       )
       .refine(
@@ -118,6 +140,7 @@ const configurationSchema = z
 
 export type Configuration = z.infer<typeof configurationSchema>;
 export type DatabaseTarget = z.infer<typeof databaseTargetSchema>;
+export type BlockyConfigAccess = z.infer<typeof blockyConfigSchema>;
 
 export function parseConfiguration(value: unknown) {
   const result = configurationSchema.safeParse(value);

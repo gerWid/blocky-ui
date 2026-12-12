@@ -8,6 +8,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "~/components/ui/tooltip";
+import { useT } from "~/i18n/provider";
 import type { LogEntry } from "~/server/logs/types";
 
 export function QueryReasonBadge({
@@ -17,7 +18,7 @@ export function QueryReasonBadge({
   entry: Pick<LogEntry, "reason" | "responseType">;
   showTooltip?: boolean;
 }) {
-  const { label, detail } = getQueryReason(entry);
+  const { label, detail } = getQueryReason(entry, useT());
   const resolvedVariant =
     entry.responseType === "RESOLVED" ? "default" : "outline";
   const variant =

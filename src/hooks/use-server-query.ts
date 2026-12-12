@@ -4,6 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useDashboardServers } from "~/components/dashboard/server-context";
+import { useT } from "~/i18n/provider";
 import type { RouterInputs, RouterOutputs } from "~/trpc/react";
 import { useTRPC } from "~/trpc/react";
 
@@ -12,6 +13,7 @@ type Results = RouterOutputs["servers"]["query"];
 
 export function useServerQuery() {
   const trpc = useTRPC();
+  const t = useT();
   const dashboard = useDashboardServers();
   const mutation = useMutation(trpc.servers.query.mutationOptions());
   const notificationId = useId();
@@ -43,11 +45,11 @@ export function useServerQuery() {
       const failed = next.filter((result) => !result.success);
 
       if (failed.length) {
-        toast.error("Some DNS queries failed", {
+        toast.error(t.queryTool.someFailed, {
           id: notificationId,
           description: `${input.query} (${input.type})`,
           action: {
-            label: "Retry",
+            label: t.common.retry,
             onClick: () => {
               request(
                 {
@@ -61,11 +63,11 @@ export function useServerQuery() {
         });
       }
     } catch (error) {
-      toast.error("Query failed", {
+      toast.error(t.queryTool.failed, {
         id: notificationId,
         description: error instanceof Error ? error.message : undefined,
         action: {
-          label: "Retry",
+          label: t.common.retry,
           onClick: () => {
             request(input, current);
           },

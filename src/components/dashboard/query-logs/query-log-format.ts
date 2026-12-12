@@ -1,38 +1,40 @@
+import type { Messages } from "~/i18n/messages/en";
+import { en } from "~/i18n/messages/en";
 import type { LogEntry } from "~/server/logs/types";
 
 const reasonSuffixPattern = /\s*\(.*\)\s*$/u;
 const reasonContextPattern = /\((?<context>.*)\)\s*$/u;
 
-export function getQueryReason({
-  reason,
-  responseType,
-}: Pick<LogEntry, "reason" | "responseType">) {
+export function getQueryReason(
+  { reason, responseType }: Pick<LogEntry, "reason" | "responseType">,
+  t: Messages = en,
+) {
   const label =
     reason?.replace(reasonSuffixPattern, "").trim() ||
     responseType ||
-    "Unknown";
+    t.common.unknown;
   const context = (reason ?? "")
     .match(reasonContextPattern)
     ?.groups?.context?.trim();
   let detail = context ?? null;
 
   if (responseType === "REBIND") {
-    detail = "Blocked by DNS rebinding protection";
+    detail = t.queryLogs.rebinding;
   } else if (context && responseType === "BLOCKED") {
-    detail = `Group: ${context}`;
+    detail = t.queryLogs.group(context);
   } else if (context && responseType === "RESOLVED") {
-    detail = `Resolved by: ${context}`;
+    detail = t.queryLogs.resolvedBy(context);
   }
 
   return { label, detail };
 }
 
-export function formatQueryDuration({
-  durationMs,
-  responseType,
-}: Pick<LogEntry, "durationMs" | "responseType">) {
+export function formatQueryDuration(
+  { durationMs, responseType }: Pick<LogEntry, "durationMs" | "responseType">,
+  t: Messages = en,
+) {
   if (durationMs === null) {
-    return "Unknown";
+    return t.common.unknown;
   }
 
   if (
@@ -47,7 +49,7 @@ export function formatQueryDuration({
       "NOTFQDN",
     ].includes(responseType ?? "")
   ) {
-    return "Local";
+    return t.queryLogs.local;
   }
 
   return `${durationMs} ms`;

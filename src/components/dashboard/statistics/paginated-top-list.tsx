@@ -3,6 +3,7 @@
 import type { LucideIcon } from "lucide-react";
 import { PaginationControls } from "~/components/dashboard/pagination-controls";
 import { CardFooter } from "~/components/ui/card";
+import { useT } from "~/i18n/provider";
 import { cn } from "~/lib/utils";
 import type { TopListFilter } from "./top-list";
 import { TopListCard, TopListEntry } from "./top-list";
@@ -35,6 +36,7 @@ function TopListDetails({
   item: PaginatedTopListItem;
   filter: TopListFilter;
 }) {
+  const t = useT().common;
   const isBlockedFilter = filter === "blocked";
   const blockedPercentage =
     item.count > 0 ? (item.blocked / item.count) * 100 : 0;
@@ -56,7 +58,7 @@ function TopListDetails({
               )}
             />
             <span className="text-sm text-muted-foreground">
-              {isBlockedFilter ? "Blocked" : "Total"}
+              {isBlockedFilter ? t.blocked : t.total}
             </span>
           </div>
           <span className="font-medium tabular-nums">
@@ -67,7 +69,7 @@ function TopListDetails({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="h-2 w-2 rounded-full bg-[var(--chart-5-muted)]" />
-              <span className="text-sm text-muted-foreground">Blocked</span>
+              <span className="text-sm text-muted-foreground">{t.blocked}</span>
             </div>
             <span className="font-medium tabular-nums">
               {item.blocked.toLocaleString()} ({blockedPercentage.toFixed(1)}%)
@@ -129,6 +131,7 @@ function TopListPagination({
   PaginatedTopListProps,
   "title" | "page" | "limit" | "totalCount" | "onPageChange"
 >) {
+  const t = useT().topLists;
   const totalPages =
     totalCount === undefined ? undefined : Math.ceil(totalCount / limit);
   if (totalPages !== undefined && totalPages <= 1) {
@@ -139,13 +142,15 @@ function TopListPagination({
     <CardFooter className="flex-wrap justify-between gap-3 border-t pt-4">
       {totalCount === undefined ? null : (
         <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
-          {(page * limit + 1).toLocaleString()}-
-          {Math.min((page + 1) * limit, totalCount).toLocaleString()} of{" "}
-          {totalCount.toLocaleString()}
+          {t.pageRange(
+            (page * limit + 1).toLocaleString(),
+            Math.min((page + 1) * limit, totalCount).toLocaleString(),
+            totalCount.toLocaleString(),
+          )}
         </span>
       )}
       <PaginationControls
-        label={`${title} pagination`}
+        label={t.pagination(title)}
         pageIndex={page}
         pageCount={totalPages}
         hasNextPage={totalPages !== undefined && page < totalPages - 1}

@@ -7,6 +7,8 @@ import { useCallback, useState } from "react";
 import { useSelectedServers } from "~/components/dashboard/server-context";
 import { useLogTopList } from "~/hooks/use-log-top-list";
 import { usePrefetchAdjacentPages } from "~/hooks/use-prefetch-adjacent-pages";
+import type { Messages } from "~/i18n/messages/en";
+import { useT } from "~/i18n/provider";
 import type { TimeRange } from "~/lib/constants";
 import { useTRPC } from "~/trpc/react";
 import { PaginatedTopList } from "./paginated-top-list";
@@ -14,21 +16,18 @@ import type { TopListFilter } from "./top-list";
 
 type TopListType = "domains" | "clients";
 
-const TOP_LIST_CONFIG: Record<
-  TopListType,
-  { title: string; description: string; icon: LucideIcon }
-> = {
-  domains: {
-    title: "Top Domains",
-    description: "Most frequently queried domains",
-    icon: Globe,
-  },
-  clients: {
-    title: "Top Clients",
-    description: "Devices with the most DNS queries",
-    icon: Users,
-  },
-};
+function topListConfig(
+  type: TopListType,
+  t: Messages["topLists"],
+): { title: string; description: string; icon: LucideIcon } {
+  return type === "domains"
+    ? { title: t.topDomains, description: t.queriedDomains, icon: Globe }
+    : {
+        title: t.topClients,
+        description: t.clientsDnsDescription,
+        icon: Users,
+      };
+}
 
 interface TopListTableProps {
   type: TopListType;
@@ -46,6 +45,7 @@ export function TopListTable({
   onPageChange,
 }: TopListTableProps) {
   const trpc = useTRPC();
+  const t = useT().topLists;
   const [filter, setFilter] = useState<TopListFilter>("all");
   const serverIds = useSelectedServers("view");
   const query = useLogTopList({
@@ -62,7 +62,7 @@ export function TopListTable({
   }
   const queryClient = useQueryClient();
   const totalPages = Math.ceil((knownTotal ?? 0) / limit);
-  const config = TOP_LIST_CONFIG[type];
+  const config = topListConfig(type, t);
 
   usePrefetchAdjacentPages({
     enabled: !query.isFetching && query.data !== undefined,

@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
+import { de as dateLocaleDe } from "date-fns/locale";
 import { BarChart3 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useCallback, useId, useMemo, useState } from "react";
@@ -23,6 +24,8 @@ import {
   ChartTooltipContent,
 } from "~/components/ui/chart";
 import { useLogDiagnostics } from "~/hooks/use-log-diagnostics";
+import type { Messages } from "~/i18n/messages/en";
+import { useLocale, useT } from "~/i18n/provider";
 import type { TimeRange } from "~/lib/constants";
 import { cn } from "~/lib/utils";
 import { useTRPC } from "~/trpc/react";
@@ -40,22 +43,24 @@ const timeRangeConfig: Record<
   "30d": { axisFormat: "MMM d", tooltipFormat: "MMM d", tickInterval: 4 },
 };
 
-const chartConfig = {
-  total: {
-    label: "Total",
-    color: "var(--chart-1)",
-  },
-  blocked: {
-    label: "Blocked",
-    color: "var(--chart-5-muted)",
-  },
-  cached: {
-    label: "Cached",
-    color: "var(--chart-2)",
-  },
-} satisfies ChartConfig;
+function createChartConfig(t: Messages["common"]) {
+  return {
+    total: {
+      label: t.total,
+      color: "var(--chart-1)",
+    },
+    blocked: {
+      label: t.blocked,
+      color: "var(--chart-5-muted)",
+    },
+    cached: {
+      label: t.cached,
+      color: "var(--chart-2)",
+    },
+  } satisfies ChartConfig;
+}
 
-type SeriesKey = keyof typeof chartConfig;
+type SeriesKey = keyof ReturnType<typeof createChartConfig>;
 const SERIES_KEYS: SeriesKey[] = ["total", "blocked", "cached"];
 const SKELETON_GRID_LINES = [32, 86, 140, 194] as const;
 const SKELETON_AXIS_LABELS = [
@@ -72,12 +77,14 @@ const SKELETON_LEGEND_ITEMS = [
 ] as const;
 
 interface InteractiveLegendProps {
+  chartConfig: ReturnType<typeof createChartConfig>;
   series: SeriesKey[];
   visibleSeries: Set<SeriesKey>;
   onToggle: (key: SeriesKey) => void;
 }
 
 function InteractiveLegend({
+  chartConfig,
   series,
   visibleSeries,
   onToggle,
@@ -217,6 +224,7 @@ export function QueriesOverTimeChart({
   onRangeChange,
 }: QueriesOverTimeChartProps) {
   const trpc = useTRPC();
+  const t = useT();
   const [filter, setFilter] = useState<ChartFilter>(null);
 
   const serverIds = useSelectedServers("view");
@@ -254,7 +262,9 @@ export function QueriesOverTimeChart({
       activeFilter={
         filter ? (
           <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground">Showing:</span>
+            <span className="text-xs text-muted-foreground">
+              {t.chart.showing}
+            </span>
             <ActiveFilterChip filter={filter} onClear={clearFilter} />
           </div>
         ) : undefined
@@ -280,6 +290,10 @@ export function TrafficChart({
   controls?: ReactNode;
   activeFilter?: ReactNode;
 }) {
+  const t = useT();
+  const { locale } = useLocale();
+  const dateLocale = locale === "de" ? dateLocaleDe : undefined;
+  const chartConfig = useMemo(() => createChartConfig(t.common), [t]);
   const [visibleSeries, setVisibleSeries] = useState<Set<SeriesKey>>(
     () => new Set(series),
   );
@@ -300,8 +314,10 @@ export function TrafficChart({
 
   const formatXAxisTick = useCallback(
     (value: string) =>
-      format(new Date(value), timeRangeConfig[range].axisFormat),
-    [range],
+      format(new Date(value), timeRangeConfig[range].axisFormat, {
+        locale: dateLocale,
+      }),
+    [range, dateLocale],
   );
 
   const formatTooltipLabel = useCallback(
@@ -310,9 +326,11 @@ export function TrafficChart({
       if (!time) {
         return value;
       }
-      return format(new Date(time), timeRangeConfig[range].tooltipFormat);
+      return format(new Date(time), timeRangeConfig[range].tooltipFormat, {
+        locale: dateLocale,
+      });
     },
-    [range],
+    [range, dateLocale],
   );
 
   const formatYAxisTick = useCallback((value: number) => {
@@ -331,7 +349,7 @@ export function TrafficChart({
     if (data?.length === 0) {
       return (
         <div className="flex h-[220px] items-center justify-center text-sm text-muted-foreground sm:h-[250px]">
-          No queries recorded yet.
+          {t.chart.empty}
         </div>
       );
     }
@@ -373,6 +391,7 @@ export function TrafficChart({
           <ChartLegend
             content={
               <InteractiveLegend
+                chartConfig={chartConfig}
                 series={series}
                 visibleSeries={visibleSeries}
                 onToggle={handleToggle}
@@ -404,11 +423,9 @@ export function TrafficChart({
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <CardTitle className="flex items-center gap-2 text-base font-medium">
                 <BarChart3 className="h-5 w-5" />
-                Queries over time
+                {t.chart.title}
               </CardTitle>
-              <CardDescription>
-                DNS query volume and blocking activity
-              </CardDescription>
+              <CardDescription>{t.chart.description}</CardDescription>
             </div>
             {controls ? (
               <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">

@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback } from "react";
 import { Button } from "~/components/ui/button";
 import { PageNumbers } from "~/components/ui/page-numbers";
+import { useT } from "~/i18n/provider";
 
 export function PaginationControls({
   pageIndex,
@@ -18,6 +19,7 @@ export function PaginationControls({
   onPageChange: (page: number) => void;
   label: string;
 }) {
+  const t = useT().common;
   const showPageCount =
     pageCount !== undefined &&
     pageIndex < Math.max(1, pageCount) &&
@@ -37,7 +39,7 @@ export function PaginationControls({
         variant="outline"
         size="responsive-icon"
         groupPosition="first"
-        aria-label="Previous page"
+        aria-label={t.previousPage}
         onClick={previousPage}
         disabled={pageIndex === 0}
       >
@@ -53,7 +55,7 @@ export function PaginationControls({
         variant="outline"
         size="responsive-icon"
         groupPosition="last"
-        aria-label="Next page"
+        aria-label={t.nextPage}
         onClick={nextPage}
         disabled={!hasNextPage}
       >

@@ -12,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
+import { useT } from "~/i18n/provider";
 import type { TopListFilter, TopListFilterControls } from "./top-list";
 import { TopListCard, TopListEntry, TopListsSection } from "./top-list";
 
@@ -85,6 +86,7 @@ function StatisticsTopList({
 }
 
 export function StatisticsTopLists() {
+  const t = useT().topLists;
   const [domainFilter, setDomainFilter] = useState<TopListFilter>("all");
   const dashboard = useDashboardServers();
   const [serverId, setServerId] = useState<string>();
@@ -102,24 +104,21 @@ export function StatisticsTopLists() {
   }
 
   let domainEntries = snapshot?.topLists.domains ?? [];
-  let domainDescription = "Most frequently queried domains";
+  let domainDescription = t.queriedDomains;
 
   if (domainFilter === "blocked") {
     domainEntries = snapshot?.topLists.blockedDomains ?? [];
-    domainDescription = "Most frequently blocked domains";
+    domainDescription = t.blockedDomains;
   }
 
   return (
     <TopListsSection
-      description="Most active domains and clients in the last 24 hours"
+      description={t.activeLast24h}
       icon={ListOrdered}
       controls={
         available.length > 1 ? (
           <Select value={current?.serverId} onValueChange={setServerId}>
-            <SelectTrigger
-              aria-label="Top lists server"
-              className="w-full sm:w-48"
-            >
+            <SelectTrigger aria-label={t.server} className="w-full sm:w-48">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -136,7 +135,7 @@ export function StatisticsTopLists() {
       }
     >
       <StatisticsTopList
-        title="Top Domains"
+        title={t.topDomains}
         description={domainDescription}
         icon={Globe}
         entries={domainEntries}
@@ -144,8 +143,8 @@ export function StatisticsTopLists() {
         filterControls={{ value: domainFilter, onChange: setDomainFilter }}
       />
       <StatisticsTopList
-        title="Top Clients"
-        description="Devices with the most queries"
+        title={t.topClients}
+        description={t.clientsDescription}
         icon={Users}
         entries={snapshot?.topLists.clients ?? []}
         isLoading={isLoading}

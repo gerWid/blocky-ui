@@ -16,6 +16,7 @@ import {
 } from "~/components/ui/tooltip";
 import type { FilterValue } from "~/hooks/use-filter-suggestions";
 import { useFilterSuggestions } from "~/hooks/use-filter-suggestions";
+import { useT } from "~/i18n/provider";
 import type { TimeRange } from "~/lib/constants";
 import { FilterSelect } from "../filter-select";
 
@@ -32,6 +33,7 @@ export function ChartFilterCombobox({
   onChange,
   range,
 }: ChartFilterComboboxProps) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
 
@@ -60,20 +62,20 @@ export function ChartFilterCombobox({
             <Button
               variant={hasFilter ? "default" : "outline"}
               size="responsive-icon"
-              aria-label="Filter chart"
+              aria-label={t.chart.filter}
             >
               <Filter className="h-4 w-4" />
             </Button>
           </PopoverTrigger>
         </TooltipTrigger>
         <TooltipContent side="bottom">
-          <p>Filter by domain or client</p>
+          <p>{t.chart.filterTooltip}</p>
         </TooltipContent>
       </Tooltip>
       <PopoverContent className="w-[300px] p-0" align="start">
         <Command shouldFilter={false}>
           <CommandInput
-            placeholder="Search domains or clients..."
+            placeholder={t.chart.searchPlaceholder}
             value={search}
             onValueChange={setSearch}
           />
@@ -91,7 +93,7 @@ export function ChartFilterCombobox({
                 onClick={handleClear}
               >
                 <X className="mr-2 h-3.5 w-3.5" />
-                Clear filter
+                {t.common.clearFilter}
               </Button>
             </div>
           ) : null}
@@ -107,11 +109,12 @@ interface ActiveFilterChipProps {
 }
 
 export function ActiveFilterChip({ filter, onClear }: ActiveFilterChipProps) {
+  const t = useT().common;
   if (!filter) {
     return null;
   }
 
-  const typeLabel = filter.type === "domain" ? "Domain" : "Client";
+  const typeLabel = filter.type === "domain" ? t.domain : t.client;
 
   return (
     <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 py-0.5 pr-1 pl-2.5 text-xs font-medium text-primary">
@@ -123,7 +126,7 @@ export function ActiveFilterChip({ filter, onClear }: ActiveFilterChipProps) {
         size="icon"
         onClick={onClear}
         className="h-auto w-auto rounded-full p-0.5 hover:bg-primary/20"
-        aria-label="Clear filter"
+        aria-label={t.clearFilter}
       >
         <X className="h-3 w-3" />
       </Button>

@@ -13,6 +13,7 @@ import type {
   FilterValue,
 } from "~/hooks/use-filter-suggestions";
 import { formatCount } from "~/hooks/use-filter-suggestions";
+import { useT } from "~/i18n/provider";
 import { cn } from "~/lib/utils";
 
 interface FilterSelectProps {
@@ -26,6 +27,7 @@ export function FilterSelect({
   suggestions,
   onSelect,
 }: FilterSelectProps) {
+  const t = useT().common;
   const { domains, clients } = suggestions;
   const selectDomain = useCallback(
     (item: string) => onSelect("domain", item.slice("domain:".length)),
@@ -38,9 +40,9 @@ export function FilterSelect({
 
   return (
     <CommandList>
-      <CommandEmpty>No results found.</CommandEmpty>
+      <CommandEmpty>{t.noResults}</CommandEmpty>
       {domains.length > 0 ? (
-        <CommandGroup heading="Domains">
+        <CommandGroup heading={t.domains}>
           {domains.map((domain) => (
             <CommandItem
               key={`domain:${domain.domain}`}
@@ -64,7 +66,7 @@ export function FilterSelect({
         </CommandGroup>
       ) : null}
       {clients.length > 0 ? (
-        <CommandGroup heading="Clients">
+        <CommandGroup heading={t.clients}>
           {clients.map((client) => (
             <CommandItem
               key={`client:${client.client}`}

@@ -22,17 +22,12 @@ import {
   formatCount,
   useFilterSuggestions,
 } from "~/hooks/use-filter-suggestions";
+import { useT } from "~/i18n/provider";
 import { cn } from "~/lib/utils";
 
 export type QueryLogFilter =
   | FilterValue
   | { type: "domain-search"; value: string };
-
-const filterLabels = {
-  "domain-search": "Contains",
-  domain: "Domain",
-  client: "Client",
-};
 
 type FilterOption = NonNullable<QueryLogFilter> & { count: number | null };
 
@@ -45,13 +40,19 @@ export function QueryLogFilterCombobox({
   value,
   onChange,
 }: QueryLogFilterComboboxProps) {
+  const t = useT();
+  const filterLabels = {
+    "domain-search": t.queryLogs.contains,
+    domain: t.common.domain,
+    client: t.common.client,
+  };
   const [search, setSearch] = useState("");
   const anchorRef = useRef<HTMLDivElement>(null);
   const query = search.trim();
   const suggestions = useFilterSuggestions(query);
   const groups = [
     {
-      label: "Domains",
+      label: t.common.domains,
       items: suggestions.domains.map(
         ({ domain, count }): FilterOption => ({
           type: "domain",
@@ -61,7 +62,7 @@ export function QueryLogFilterCombobox({
       ),
     },
     {
-      label: "Clients",
+      label: t.common.clients,
       items: suggestions.clients.map(
         ({ client, count }): FilterOption => ({
           type: "client",
@@ -79,7 +80,7 @@ export function QueryLogFilterCombobox({
     : [];
   const visibleGroups = [
     ...(searchOptions.length
-      ? [{ label: "Search", items: searchOptions }]
+      ? [{ label: t.queryLogs.search, items: searchOptions }]
       : []),
     ...suggestionGroups,
   ];
@@ -127,8 +128,8 @@ export function QueryLogFilterCombobox({
           </InputGroupAddon>
         ) : null}
         <ComboboxPrimitive.Input
-          aria-label="Filter query logs"
-          placeholder="Filter by domain or client..."
+          aria-label={t.queryLogs.filterLabel}
+          placeholder={t.queryLogs.filterPlaceholder}
           render={
             <InputGroupInput
               className={cn(
@@ -139,7 +140,7 @@ export function QueryLogFilterCombobox({
           }
         />
         <ComboboxPrimitive.Clear
-          aria-label="Clear filter"
+          aria-label={t.common.clearFilter}
           render={
             <Button
               variant="ghost"
@@ -169,7 +170,7 @@ export function QueryLogFilterCombobox({
                 >
                   <span className="flex-1 truncate">
                     {item.count === null
-                      ? `Domains containing "${item.value}"`
+                      ? t.queryLogs.domainsContaining(item.value)
                       : item.value}
                   </span>
                   {item.count === null ? null : (
@@ -184,11 +185,13 @@ export function QueryLogFilterCombobox({
         </ComboboxList>
         {suggestions.isLoading || visibleGroups.length === 0 ? (
           <div role="status" className="py-6 text-center text-sm">
-            {suggestions.isLoading ? "Searching..." : "No suggestions found."}
+            {suggestions.isLoading
+              ? t.queryLogs.searching
+              : t.queryLogs.noSuggestions}
           </div>
         ) : null}
         <p className="border-t px-3 py-2 text-xs text-muted-foreground">
-          Suggestions and counts cover the last 24 hours.
+          {t.queryLogs.suggestionsNote}
         </p>
       </ComboboxContent>
     </Combobox>

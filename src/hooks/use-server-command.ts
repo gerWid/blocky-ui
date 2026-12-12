@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useDashboardServers } from "~/components/dashboard/server-context";
+import { useT } from "~/i18n/provider";
 import type { RouterInputs } from "~/trpc/react";
 import { useTRPC } from "~/trpc/react";
 
@@ -10,6 +11,7 @@ type Command = RouterInputs["servers"]["command"]["command"];
 
 export function useServerCommand(scope: "blocking" | "maintenance") {
   const trpc = useTRPC();
+  const t = useT();
   const dashboard = useDashboardServers();
   const queryClient = useQueryClient();
   const mutation = useMutation(trpc.servers.command.mutationOptions());
@@ -27,7 +29,7 @@ export function useServerCommand(scope: "blocking" | "maintenance") {
           .join(", ");
       notifyResults(command, failed, succeeded, names);
     } catch (error) {
-      toast.error("Unable to complete the action", {
+      toast.error(t.commands.actionFailed, {
         description: error instanceof Error ? error.message : undefined,
       });
     } finally {
@@ -45,38 +47,31 @@ export function useServerCommand(scope: "blocking" | "maintenance") {
     names: (ids: string[]) => string,
   ) {
     if (succeeded) {
-      toast.success(
-        `Completed on ${succeeded} ${succeeded === 1 ? "server" : "servers"}`,
-      );
+      toast.success(t.commands.completedOn(succeeded));
     }
     if (failed.length) {
       const uncertain = failed.some(
         (result) => !result.success && result.error.kind === "timeout",
       );
-      toast.error(
-        uncertain
-          ? "Some servers did not confirm the action"
-          : "Some actions failed",
-        {
-          description: [
-            names(failed.map((result) => result.serverId)),
-            command.action === "disable" && command.duration !== "0"
-              ? "Retrying restarts the blocking timer on these servers."
-              : undefined,
-          ]
-            .filter(Boolean)
-            .join(". "),
-          action: {
-            label: "Retry",
-            onClick: () => {
-              retry(
-                command,
-                failed.map((result) => result.serverId),
-              );
-            },
+      toast.error(uncertain ? t.commands.unconfirmed : t.commands.failed, {
+        description: [
+          names(failed.map((result) => result.serverId)),
+          command.action === "disable" && command.duration !== "0"
+            ? t.commands.retryRestartsTimer
+            : undefined,
+        ]
+          .filter(Boolean)
+          .join(". "),
+        action: {
+          label: t.common.retry,
+          onClick: () => {
+            retry(
+              command,
+              failed.map((result) => result.serverId),
+            );
           },
         },
-      );
+      });
     }
   }
 
@@ -106,13 +101,13 @@ export function useServerCommand(scope: "blocking" | "maintenance") {
           })
           .map((result) => result.serverId);
         if (!pending.length) {
-          toast.success("Blocking already matches on those servers");
+          toast.success(t.commands.alreadyMatches);
           return;
         }
         await execute(command, pending);
         return;
       } catch {
-        toast.error("Unable to check blocking status before retrying");
+        toast.error(t.commands.statusCheckFailed);
         return;
       }
     }

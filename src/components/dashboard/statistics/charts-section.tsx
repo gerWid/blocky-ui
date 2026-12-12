@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "~/components/ui/select";
+import { useT } from "~/i18n/provider";
 import type { TimeRange } from "~/lib/constants";
 import { QueriesOverTimeChart } from "./queries-over-time-chart";
 import { TimeRangeSelector } from "./time-range-selector";
@@ -20,6 +21,7 @@ const ROWS_OPTIONS = [5, 10, 25, 50] as const;
 type RowsOption = (typeof ROWS_OPTIONS)[number];
 
 export function ChartsSection() {
+  const t = useT();
   const [chartRange, setChartRange] = useState<TimeRange>("24h");
   const [topListsRange, setTopListsRange] = useState<TimeRange>("24h");
   const [rowsPerTable, setRowsPerTable] = useState<RowsOption>(5);
@@ -81,7 +83,7 @@ export function ChartsSection() {
     <div className="space-y-6">
       <QueriesOverTimeChart range={chartRange} onRangeChange={setChartRange} />
       <TopListsSection
-        description="Most active domains and clients"
+        description={t.topLists.active}
         icon={ListOrdered}
         controls={
           <div className="flex flex-wrap items-center gap-2 sm:justify-end">
@@ -92,10 +94,10 @@ export function ChartsSection() {
               >
                 <SelectTrigger
                   size="responsive"
-                  aria-label="Top list rows per page"
+                  aria-label={t.topLists.rowsPerPage}
                   className="w-auto min-w-24"
                 >
-                  <SelectValue>{rowsPerTable} rows</SelectValue>
+                  <SelectValue>{t.common.rows(rowsPerTable)}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {ROWS_OPTIONS.map((option) => (

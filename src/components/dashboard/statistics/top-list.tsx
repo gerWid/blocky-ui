@@ -14,6 +14,7 @@ import {
 } from "~/components/ui/card";
 import { FloatingCard } from "~/components/ui/floating-card";
 import { Skeleton } from "~/components/ui/skeleton";
+import { useT } from "~/i18n/provider";
 import { formatCount } from "~/lib/utils";
 
 export type TopListFilter = "all" | "blocked";
@@ -36,6 +37,7 @@ export function TopListsSection({
   controls,
   children,
 }: TopListsSectionProps) {
+  const t = useT();
   return (
     <Card>
       <CardHeader>
@@ -43,7 +45,7 @@ export function TopListsSection({
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <CardTitle className="flex items-center gap-2 text-base font-medium">
               <Icon className="h-5 w-5" />
-              Top Lists
+              {t.topLists.title}
             </CardTitle>
             <CardDescription>{description}</CardDescription>
           </div>
@@ -58,6 +60,7 @@ export function TopListsSection({
 }
 
 function TopListFilterToggle({ value, onChange }: TopListFilterControls) {
+  const t = useT().common;
   const showAll = useCallback(() => onChange("all"), [onChange]);
   const showBlocked = useCallback(() => onChange("blocked"), [onChange]);
   return (
@@ -68,7 +71,7 @@ function TopListFilterToggle({ value, onChange }: TopListFilterControls) {
         aria-pressed={value === "all"}
         onClick={showAll}
       >
-        All
+        {t.all}
       </Button>
       <Button
         variant={value === "blocked" ? "default" : "outline"}
@@ -76,7 +79,7 @@ function TopListFilterToggle({ value, onChange }: TopListFilterControls) {
         aria-pressed={value === "blocked"}
         onClick={showBlocked}
       >
-        Blocked
+        {t.blocked}
       </Button>
     </div>
   );
@@ -105,6 +108,7 @@ export function TopListCard({
   footer,
   children,
 }: TopListCardProps) {
+  const t = useT();
   let content = children;
 
   if (isLoading) {
@@ -120,7 +124,7 @@ export function TopListCard({
   } else if (isEmpty) {
     content = (
       <p className="py-8 text-center text-sm text-muted-foreground">
-        No data available
+        {t.topLists.noData}
       </p>
     );
   }

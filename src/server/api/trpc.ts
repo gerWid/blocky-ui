@@ -1,4 +1,4 @@
-import { initTRPC } from "@trpc/server";
+import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import { ZodError, z } from "zod";
 import type { DemoService } from "~/demo/config";
@@ -6,7 +6,14 @@ import {
   DEFAULT_DEMO_CONFIGURATION,
   getDemoConfigurationFromHeaders,
 } from "~/demo/config";
+import {
+  isValidSession,
+  readCookie,
+  SESSION_COOKIE,
+} from "~/server/auth/session";
 import { createBlockyServers } from "~/server/blocky/servers";
+import { BlockyConfigError } from "~/server/blocky-config/document";
+import { createBlockyConfigService } from "~/server/blocky-config/service";
 import { getConfiguration } from "~/server/config";
 import { getDemoScenario } from "~/server/demo";
 import { getLogCoordinator } from "~/server/logs";
@@ -27,6 +34,13 @@ export const createTRPCContext = async (opts: { headers: Headers }) => {
     configuration,
     logs: scenario?.logs ?? (await getLogCoordinator()),
     servers: createBlockyServers(configuration),
+    blockyConfig: createBlockyConfigService(configuration),
+    authenticated:
+      !configured.auth ||
+      isValidSession(
+        readCookie(opts.headers.get("cookie"), SESSION_COOKIE),
+        configured.auth.password,
+      ),
     isDemoServiceAvailable,
     ...opts,
   };
@@ -46,6 +60,8 @@ const t = initTRPC.context<typeof createTRPCContext>().create({
         ...shape.data,
         zodError:
           error.cause instanceof ZodError ? z.treeifyError(error.cause) : null,
+        blockyConfigCode:
+          error.cause instanceof BlockyConfigError ? error.cause.code : null,
       },
     };
   },
@@ -76,4 +92,15 @@ const timingMiddleware = t.middleware(async ({ next, path }) => {
   return result;
 });
 
-export const publicProcedure = t.procedure.use(timingMiddleware);
+// The proxy already rejects requests without a session; this keeps the API
+// protected even if a request bypasses it.
+const authMiddleware = t.middleware(({ ctx, next }) => {
+  if (!ctx.authenticated) {
+    throw new TRPCError({ code: "UNAUTHORIZED" });
+  }
+  return next();
+});
+
+export const publicProcedure = t.procedure
+  .use(timingMiddleware)
+  .use(authMiddleware);

@@ -6,5 +6,6 @@ export function serverSummaries(configuration: Configuration) {
     name: server.name ?? id,
     hasLogs: Boolean(server.logs),
     hasMappedLogs: Boolean(server.logs?.hostname),
+    hasConfig: Boolean(server.blockyConfig),
   }));
 }

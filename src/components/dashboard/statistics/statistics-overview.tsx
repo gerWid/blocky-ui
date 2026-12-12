@@ -16,11 +16,34 @@ import {
   TableHeader,
   TableRow,
 } from "~/components/ui/table";
+import type { Messages } from "~/i18n/messages/en";
+import { useT } from "~/i18n/provider";
 import { aggregateStatistics } from "~/lib/aggregate-statistics";
 import { formatCount } from "~/lib/utils";
 import { StatCard } from "./stat-card";
 
+function cardDetails(
+  overview: ReturnType<typeof aggregateStatistics>,
+  inventory: { denylistGroups: number; allowlistDomains: number } | undefined,
+  s: Messages["statistics"],
+) {
+  return {
+    response: s.avgResponse(overview ? overview.avgResponseMs : 0),
+    outcomes: s.droppedErrors(
+      formatCount(overview ? overview.dropped : 0),
+      formatCount(overview ? overview.errors : 0),
+    ),
+    cache: s.cachedEntries(formatCount(overview ? overview.cacheEntries : 0)),
+    listed: s.listedDetail(
+      inventory?.denylistGroups ?? 0,
+      formatCount(inventory?.allowlistDomains ?? 0),
+    ),
+  };
+}
+
 export function StatisticsOverview() {
+  const t = useT();
+  const s = t.statistics;
   const dashboard = useDashboardServers();
   const overview = aggregateStatistics(dashboard.statistics ?? []);
   const isLoading = dashboard.statisticsLoading;
@@ -46,30 +69,27 @@ export function StatisticsOverview() {
   const domainRange =
     minimum === maximum
       ? formatCount(minimum)
-      : `${formatCount(minimum)} to ${formatCount(maximum)}`;
+      : s.range(formatCount(minimum), formatCount(maximum));
 
   if (!(isLoading || overview)) {
     return null;
   }
+  const details = cardDetails(overview, inventory, s);
 
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <StatCard
-        title="Total Queries"
-        value={overview?.totalQueries ?? 0}
+        title={s.totalQueries}
+        value={overview ? overview.totalQueries : 0}
         icon={Activity}
         isLoading={isLoading}
-        tooltip="Last 24 hours"
-        detail={
-          overview
-            ? `${overview.avgResponseMs} ms avg. response`
-            : "0 ms avg. response"
-        }
+        tooltip={s.last24h}
+        detail={details.response}
       />
       <StatCard
-        title="Query Outcomes"
-        value={overview?.blocked ?? 0}
-        valueLabel="blocked"
+        title={s.queryOutcomes}
+        value={overview ? overview.blocked : 0}
+        valueLabel={s.blockedLabel}
         icon={ChartPie}
         badge={
           overview
@@ -80,32 +100,24 @@ export function StatisticsOverview() {
             : undefined
         }
         isLoading={isLoading}
-        tooltip="Blocked, dropped, and failed queries in the last 24 hours"
-        detail={
-          overview
-            ? `${formatCount(overview.dropped)} dropped · ${formatCount(overview.errors)} errors`
-            : "0 dropped · 0 errors"
-        }
+        tooltip={s.outcomesTooltip}
+        detail={details.outcomes}
       />
       <StatCard
-        title="Cache Hit Rate"
+        title={s.cacheHitRate}
         value={overview ? `${overview.cacheHitRate.toFixed(1)}%` : "0%"}
         icon={Database}
         isLoading={isLoading}
-        tooltip="Percentage of cache lookups served from cache in the last 24 hours"
-        detail={
-          overview
-            ? `${formatCount(overview.cacheEntries)} cached entries`
-            : "0 cached entries"
-        }
+        tooltip={s.cacheTooltip}
+        detail={details.cache}
       />
       {dashboard.selection.selected("view").length > 1 ? (
-        <StatCard title="Listed Domains" icon={List} isLoading={isLoading}>
+        <StatCard title={s.listedDomains} icon={List} isLoading={isLoading}>
           <Popover>
             <PopoverTrigger asChild>
               <Button
                 variant="ghost"
-                aria-label="View listed domains by server"
+                aria-label={s.byServerButton}
                 className="-mx-2 -my-1 h-17 w-[calc(100%+1rem)] flex-col items-start gap-2 px-2 py-1 text-left hover:bg-accent"
               >
                 <span className="flex w-full items-center justify-between gap-2">
@@ -115,7 +127,7 @@ export function StatisticsOverview() {
                   <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
                 </span>
                 <span className="text-xs font-normal text-muted-foreground">
-                  {minimum === maximum ? "Per server" : "Range per server"}
+                  {minimum === maximum ? s.perServer : s.rangePerServer}
                 </span>
               </Button>
             </PopoverTrigger>
@@ -123,21 +135,23 @@ export function StatisticsOverview() {
               align="end"
               collisionPadding={16}
               className="w-132 max-w-[calc(100vw-2rem)] bg-popover p-0 dark:bg-popover"
-              aria-label="Listed domains by server"
+              aria-label={s.byServer}
             >
               <div className="max-h-[min(32rem,60vh,var(--radix-popover-content-available-height))] [scrollbar-gutter:stable] overflow-y-auto overscroll-contain rounded-md [color-scheme:dark] [&>[data-slot=table-container]]:overflow-visible">
                 <Table className="table-fixed text-xs sm:text-sm">
                   <TableHeader className="sticky top-0 z-10 bg-popover">
                     <TableRow className="hover:bg-transparent [&>th]:h-auto [&>th]:py-3 [&>th]:leading-5">
-                      <TableHead className="w-[30%] pl-4">Server</TableHead>
+                      <TableHead className="w-[30%] pl-4">
+                        {t.common.server}
+                      </TableHead>
                       <TableHead className="w-[22%] text-right">
-                        Domains
+                        {s.domainsColumn}
                       </TableHead>
                       <TableHead className="w-[24%] text-right">
-                        Allowlisted
+                        {s.allowlistedColumn}
                       </TableHead>
                       <TableHead className="w-[24%] pr-4 text-right whitespace-normal">
-                        Deny groups
+                        {s.denyGroupsColumn}
                       </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -166,16 +180,12 @@ export function StatisticsOverview() {
         </StatCard>
       ) : (
         <StatCard
-          title="Listed Domains"
+          title={s.listedDomains}
           value={inventory?.listedDomains ?? 0}
           icon={List}
           isLoading={isLoading}
-          tooltip="Total domains in blocklists"
-          detail={
-            inventory
-              ? `${inventory.denylistGroups} deny groups · ${formatCount(inventory.allowlistDomains)} allowlisted`
-              : "0 deny groups · 0 allowlisted"
-          }
+          tooltip={s.listedTooltip}
+          detail={details.listed}
         />
       )}
     </div>

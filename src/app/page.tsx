@@ -1,3 +1,4 @@
+import { AppHeader } from "~/components/app-header";
 import { ConnectedDashboard } from "~/components/dashboard/connected-dashboard";
 import { DEFAULT_DEMO_CONFIGURATION, demoServers } from "~/demo/config";
 import { getConfiguration } from "~/server/config";
@@ -13,11 +14,11 @@ export default async function HomePage() {
 
   return (
     <main className="container mx-auto max-w-5xl px-4 py-8 sm:py-10">
-      <header className="mb-8 sm:mb-10">
-        <h1 className="font-title text-5xl font-bold sm:text-6xl">
-          {"> "}BlockyUI
-        </h1>
-      </header>
+      <AppHeader
+        active="dashboard"
+        showSettings={!configuration.demoMode}
+        authEnabled={Boolean(configuration.auth)}
+      />
 
       <ConnectedDashboard servers={servers} demoMode={configuration.demoMode} />
     </main>

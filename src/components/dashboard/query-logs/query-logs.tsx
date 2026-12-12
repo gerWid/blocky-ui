@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { History, RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { MobileQueryLog } from "~/components/dashboard/query-logs/mobile-query-log";
 import type { QueryLogRow } from "~/components/dashboard/query-logs/query-log-identity";
@@ -35,6 +35,7 @@ import {
 } from "~/components/ui/tooltip";
 import { useLogDiagnostics } from "~/hooks/use-log-diagnostics";
 import { usePrefetchAdjacentPages } from "~/hooks/use-prefetch-adjacent-pages";
+import { useT } from "~/i18n/provider";
 import {
   BLOCKY_DNS_RECORD_TYPES,
   BLOCKY_RESPONSE_TYPES,
@@ -42,15 +43,10 @@ import {
   isResponseType,
 } from "~/lib/constants";
 import { useTRPC } from "~/trpc/react";
-import { columns } from "./columns";
+import { createColumns } from "./columns";
 import { DataTable } from "./data-table";
 import type { QueryLogFilter } from "./query-log-filter-combobox";
 import { QueryLogFilterCombobox } from "./query-log-filter-combobox";
-
-const serverColumns: typeof columns = [
-  { accessorKey: "hostname", header: "Server" },
-  ...columns,
-];
 
 export function QueryLogs({
   showServerColumn = false,
@@ -58,6 +54,17 @@ export function QueryLogs({
   showServerColumn?: boolean;
 }) {
   const trpc = useTRPC();
+  const t = useT();
+  const tableColumns = useMemo(
+    () =>
+      showServerColumn
+        ? [
+            { accessorKey: "hostname", header: t.common.server },
+            ...createColumns(t),
+          ]
+        : createColumns(t),
+    [t, showServerColumn],
+  );
   const dashboard = useDashboardServers();
   const serverIds = useSelectedServers("view");
   const scopeKey = serverIds.join(",");
@@ -142,7 +149,7 @@ export function QueryLogs({
         ...item,
         hostname:
           dashboard.servers.find((server) => server.id === item.serverId)
-            ?.name ?? "Unknown",
+            ?.name ?? t.common.unknown,
       }),
     ),
   };
@@ -168,14 +175,14 @@ export function QueryLogs({
 
   useEffect(() => {
     if (error) {
-      toast.error("Failed to fetch query logs", {
+      toast.error(t.queryLogs.fetchFailed, {
         description: error.message,
         id: "query-logs-error",
       });
     } else {
       toast.dismiss("query-logs-error");
     }
-  }, [error]);
+  }, [error, t]);
 
   const pageCount =
     totalCount === undefined ? undefined : Math.ceil(totalCount / pageSize);
@@ -210,7 +217,7 @@ export function QueryLogs({
   const refreshLogs = useCallback(() => refetch(), [refetch]);
   const table = (
     <DataTable
-      columns={showServerColumn ? serverColumns : columns}
+      columns={tableColumns}
       // biome-ignore lint/suspicious/noUnnecessaryConditions: Biome resolves useQuery to its initialData overload. https://github.com/biomejs/biome/issues/12345
       data={queryLogsData?.items ?? []}
       pageCount={pageCount}
@@ -226,17 +233,15 @@ export function QueryLogs({
   );
 
   return (
-    <Card role="region" aria-label="Query Logs">
+    <Card role="region" aria-label={t.queryLogs.title}>
       <CardHeader>
         <div className="flex w-full flex-row flex-wrap items-center justify-between gap-y-3">
           <div className="flex min-w-40 flex-1 flex-col gap-1">
             <CardTitle className="flex items-center gap-2">
               <History className="h-5 w-5" />
-              Query Logs
+              {t.queryLogs.title}
             </CardTitle>
-            <CardDescription>
-              View the DNS query logs processed by the server
-            </CardDescription>
+            <CardDescription>{t.queryLogs.description}</CardDescription>
           </div>
           <div className="flex h-full items-center justify-center gap-4 pl-4">
             <div className="flex items-center gap-2">
@@ -244,7 +249,7 @@ export function QueryLogs({
                 htmlFor="auto-refresh"
                 className="text-sm text-muted-foreground"
               >
-                Auto
+                {t.queryLogs.auto}
               </Label>
               <Tooltip disableHoverableContent>
                 <TooltipTrigger asChild>
@@ -257,7 +262,7 @@ export function QueryLogs({
                   </span>
                 </TooltipTrigger>
                 <TooltipContent sideOffset={4}>
-                  Auto-refresh (every 30s)
+                  {t.queryLogs.autoTooltip}
                 </TooltipContent>
               </Tooltip>
             </div>
@@ -268,12 +273,14 @@ export function QueryLogs({
                   size="responsive-icon"
                   onClick={refreshLogs}
                   disabled={isFetchingLogs}
-                  aria-label="Refresh"
+                  aria-label={t.queryLogs.refresh}
                 >
                   <RefreshCw className={isFetchingLogs ? "animate-spin" : ""} />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent sideOffset={4}>Refresh</TooltipContent>
+              <TooltipContent sideOffset={4}>
+                {t.queryLogs.refresh}
+              </TooltipContent>
             </Tooltip>
           </div>
         </div>
@@ -289,13 +296,13 @@ export function QueryLogs({
             >
               <SelectTrigger
                 size="responsive"
-                aria-label="Filter by reason"
+                aria-label={t.queryLogs.byReason}
                 className="w-full sm:w-36"
               >
-                <SelectValue placeholder="Response" />
+                <SelectValue placeholder={t.queryLogs.response} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ALL">All Reasons</SelectItem>
+                <SelectItem value="ALL">{t.queryLogs.allReasons}</SelectItem>
                 {BLOCKY_RESPONSE_TYPES.map((type) => (
                   <SelectItem key={type} value={type}>
                     {type}
@@ -309,13 +316,13 @@ export function QueryLogs({
             >
               <SelectTrigger
                 size="responsive"
-                aria-label="Filter by record type"
-                className="w-full sm:w-28"
+                aria-label={t.queryLogs.byType}
+                className="w-full sm:w-auto sm:min-w-28"
               >
-                <SelectValue placeholder="Type" />
+                <SelectValue placeholder={t.queryLogs.type} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ALL">All Types</SelectItem>
+                <SelectItem value="ALL">{t.queryLogs.allTypes}</SelectItem>
                 {BLOCKY_DNS_RECORD_TYPES.map((type) => (
                   <SelectItem key={type} value={type}>
                     {type}

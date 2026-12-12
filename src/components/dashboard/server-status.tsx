@@ -18,29 +18,37 @@ import {
 import { Skeleton } from "~/components/ui/skeleton";
 import { useCountdown } from "~/hooks/use-countdown";
 import { useServerCommand } from "~/hooks/use-server-command";
+import type { Messages } from "~/i18n/messages/en";
+import { useT } from "~/i18n/provider";
 import { useTRPC } from "~/trpc/react";
 
 const DURATION_PRESETS = [
-  { label: "5 minutes", value: "5m", icon: Pause },
-  { label: "15 minutes", value: "15m", icon: Pause },
-  { label: "30 minutes", value: "30m", icon: Pause },
-  { label: "Disable", value: "0", icon: Power },
+  { minutes: 5, value: "5m", icon: Pause },
+  { minutes: 15, value: "15m", icon: Pause },
+  { minutes: 30, value: "30m", icon: Pause },
+  { minutes: 0, value: "0", icon: Power },
 ];
 
-function blockingStatus(mixed: boolean, unavailable: number, enabled: number) {
+function blockingStatus(
+  mixed: boolean,
+  unavailable: number,
+  enabled: number,
+  t: Messages["blocking"],
+) {
   if (mixed) {
-    return { tone: "warning", label: "Mixed" } as const;
+    return { tone: "warning", label: t.mixed } as const;
   }
   if (unavailable > 0) {
-    return { tone: "warning", label: "Unknown" } as const;
+    return { tone: "warning", label: t.unknown } as const;
   }
   if (enabled > 0) {
-    return { tone: "success", label: "Enabled" } as const;
+    return { tone: "success", label: t.enabled } as const;
   }
-  return { tone: "danger", label: "Disabled" } as const;
+  return { tone: "danger", label: t.disabled } as const;
 }
 export function ServerStatus({ controls }: { controls?: ReactNode }) {
   const trpc = useTRPC();
+  const t = useT().blocking;
   const dashboard = useDashboardServers();
   const command = useServerCommand("blocking");
   const queryClient = useQueryClient();
@@ -63,7 +71,7 @@ export function ServerStatus({ controls }: { controls?: ReactNode }) {
     }
   }, [trpc, countdown, queryClient]);
 
-  const displayStatus = blockingStatus(mixed, unavailable, enabled);
+  const displayStatus = blockingStatus(mixed, unavailable, enabled, t);
   const showDisable = enabled > 0 || unavailable > 0;
 
   const enableBlocking = useCallback(
@@ -71,12 +79,12 @@ export function ServerStatus({ controls }: { controls?: ReactNode }) {
     [command],
   );
   return (
-    <Card role="region" aria-label="Blocking Status" className="min-h-52">
+    <Card role="region" aria-label={t.title} className="min-h-52">
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center justify-between gap-2">
           <span className="flex items-center gap-2">
             <Database className="h-5 w-5" />
-            Blocking Status
+            {t.title}
           </span>
           {dashboard.loading ? (
             <Skeleton className="h-5 w-16" />
@@ -86,9 +94,7 @@ export function ServerStatus({ controls }: { controls?: ReactNode }) {
             </StatusBadge>
           )}
         </CardTitle>
-        <CardDescription>
-          Enable blocking or pause it temporarily
-        </CardDescription>
+        <CardDescription>{t.description}</CardDescription>
       </CardHeader>
       <CardContent>
         <ActionLayout controls={controls}>
@@ -96,7 +102,7 @@ export function ServerStatus({ controls }: { controls?: ReactNode }) {
             <div
               className="grid grid-cols-2 gap-2"
               role="status"
-              aria-label="Loading blocking status"
+              aria-label={t.loading}
             >
               {DURATION_PRESETS.map((preset) => (
                 <Skeleton key={preset.value} className="h-9 w-full" />
@@ -106,8 +112,10 @@ export function ServerStatus({ controls }: { controls?: ReactNode }) {
             <div className="space-y-4">
               {disabled > 0 && countdown !== null && countdown > 0 ? (
                 <p className="text-sm text-muted-foreground tabular-nums">
-                  Auto-enables in {Math.floor(countdown / 60)}m{" "}
-                  {(countdown % 60).toString().padStart(2, "0")}s
+                  {t.autoEnablesIn(
+                    Math.floor(countdown / 60),
+                    (countdown % 60).toString().padStart(2, "0"),
+                  )}
                 </p>
               ) : null}
               {disabled > 0 || unavailable > 0 ? (
@@ -118,7 +126,7 @@ export function ServerStatus({ controls }: { controls?: ReactNode }) {
                   onClick={enableBlocking}
                 >
                   {!showDisable && <Power className="size-4" />}
-                  {targets.length > 1 ? "Enable on selected servers" : "Enable"}
+                  {targets.length > 1 ? t.enableSelected : t.enable}
                 </Button>
               ) : null}
               {showDisable ? (
@@ -154,6 +162,7 @@ function DisableButton({
     () => execute({ action: "disable", duration: preset.value }),
     [execute, preset.value],
   );
+  const t = useT().blocking;
   const Icon = preset.icon;
   return (
     <Button
@@ -164,7 +173,7 @@ function DisableButton({
       onClick={disable}
     >
       <Icon className="size-4" />
-      {preset.label}
+      {preset.minutes ? t.minutes(preset.minutes) : t.disable}
     </Button>
   );
 }

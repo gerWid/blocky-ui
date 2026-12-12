@@ -6,6 +6,8 @@ import { TRPCReactProvider } from "~/trpc/react";
 
 import "../styles/globals.css";
 import { DemoModeProvider } from "~/components/dashboard/demo-mode";
+import { I18nProvider } from "~/i18n/provider";
+import { getLocale } from "~/i18n/server";
 import { cn } from "~/lib/utils";
 
 export async function generateMetadata() {
@@ -43,19 +45,24 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { demoMode } = await getConfiguration();
+  const [{ demoMode }, locale] = await Promise.all([
+    getConfiguration(),
+    getLocale(),
+  ]);
 
   return (
     <html
       className={cn(geist.variable, jersey15.variable, "dark", "font-sans")}
-      lang="en"
+      lang={locale}
     >
       <body>
-        {demoMode ? (
-          <DemoModeProvider>{children}</DemoModeProvider>
-        ) : (
-          <TRPCReactProvider>{children}</TRPCReactProvider>
-        )}
+        <I18nProvider initialLocale={locale}>
+          {demoMode ? (
+            <DemoModeProvider>{children}</DemoModeProvider>
+          ) : (
+            <TRPCReactProvider>{children}</TRPCReactProvider>
+          )}
+        </I18nProvider>
         <Toaster />
         <Pattern />
       </body>

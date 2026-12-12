@@ -7,6 +7,7 @@ import {
   getQueryReason,
 } from "~/components/dashboard/query-logs/query-log-format";
 import { QueryReasonBadge } from "~/components/dashboard/query-logs/query-reason-badge";
+import { useT } from "~/i18n/provider";
 import type { LogEntry } from "~/server/logs/types";
 
 export function MobileQueryLog({
@@ -16,6 +17,8 @@ export function MobileQueryLog({
   entry: LogEntry;
   showServer: boolean;
 }) {
+  const t = useT();
+  const q = t.queryLogs;
   const [hasTruncatedName, setHasTruncatedName] = useState(false);
   const observeSummary = useCallback((element: HTMLElement | null) => {
     if (!element) {
@@ -31,9 +34,9 @@ export function MobileQueryLog({
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  const { detail } = getQueryReason(entry);
+  const { detail } = getQueryReason(entry, t);
   const timestamp = entry.requestTs ? new Date(entry.requestTs) : null;
-  const client = entry.clientName || entry.clientIp || "Unknown client";
+  const client = entry.clientName || entry.clientIp || q.unknownClient;
 
   return (
     <details className="group open:bg-muted/25">
@@ -51,11 +54,11 @@ export function MobileQueryLog({
               hour: "2-digit",
               minute: "2-digit",
               hour12: false,
-            }) ?? "Unknown"}
+            }) ?? t.common.unknown}
           </time>
         </span>
         <span data-query-name className="min-w-0 truncate text-sm">
-          {entry.questionName || "Unknown domain"}
+          {entry.questionName || q.unknownDomain}
         </span>
         <ChevronRight
           aria-hidden
@@ -72,39 +75,43 @@ export function MobileQueryLog({
         {hasTruncatedName ? (
           <dl className="space-y-3">
             <div>
-              <dt className="text-xs text-muted-foreground">Domain</dt>
+              <dt className="text-xs text-muted-foreground">
+                {t.common.domain}
+              </dt>
               <dd className="mt-1 text-sm break-all">
-                {entry.questionName || "Unknown domain"}
+                {entry.questionName || q.unknownDomain}
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-muted-foreground">Client</dt>
+              <dt className="text-xs text-muted-foreground">
+                {t.common.client}
+              </dt>
               <dd className="mt-1 text-sm break-words">{client}</dd>
             </div>
           </dl>
         ) : null}
         <dl className="grid grid-cols-2 gap-4">
           <div>
-            <dt className="text-xs text-muted-foreground">Record type</dt>
+            <dt className="text-xs text-muted-foreground">{q.recordType}</dt>
             <dd className="mt-1 text-sm break-words">
-              {entry.questionType || "Unknown"}
+              {entry.questionType || t.common.unknown}
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-muted-foreground">Duration</dt>
-            <dd className="mt-1 text-sm">{formatQueryDuration(entry)}</dd>
+            <dt className="text-xs text-muted-foreground">{q.duration}</dt>
+            <dd className="mt-1 text-sm">{formatQueryDuration(entry, t)}</dd>
           </div>
         </dl>
         {detail ? (
           <div>
-            <p className="text-xs text-muted-foreground">Reason</p>
+            <p className="text-xs text-muted-foreground">{q.reason}</p>
             <p className="mt-1 text-sm leading-relaxed break-words">{detail}</p>
           </div>
         ) : null}
         <div className="space-y-2 text-xs text-muted-foreground">
           {entry.clientIp && entry.clientIp !== client ? (
             <p className="break-all">
-              Client IP{" "}
+              {q.clientIp}{" "}
               <span className="ml-1 text-foreground">{entry.clientIp}</span>
             </p>
           ) : null}
@@ -112,9 +119,9 @@ export function MobileQueryLog({
             <div className="flex items-start gap-2">
               <Server aria-hidden className="mt-0.5 size-3.5 shrink-0" />
               <span className="min-w-0 break-words">
-                Server{" "}
+                {t.common.server}{" "}
                 <span className="ml-1 text-foreground">
-                  {entry.hostname || "Unknown"}
+                  {entry.hostname || t.common.unknown}
                 </span>
               </span>
             </div>
@@ -122,7 +129,7 @@ export function MobileQueryLog({
           <div className="flex items-start gap-2">
             <Clock3 aria-hidden className="mt-0.5 size-3.5 shrink-0" />
             <time dateTime={entry.requestTs ?? undefined}>
-              {timestamp?.toLocaleString() ?? "Unknown time"}
+              {timestamp?.toLocaleString() ?? q.unknownTime}
             </time>
           </div>
         </div>

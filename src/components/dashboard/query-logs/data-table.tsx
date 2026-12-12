@@ -21,6 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "~/components/ui/table";
+import { useT } from "~/i18n/provider";
 import { cn } from "~/lib/utils";
 
 interface DataTableProps<TData extends RowData> {
@@ -50,6 +51,7 @@ export function DataTable<TData extends RowData>({
   isLoading,
   renderMobileRow,
 }: DataTableProps<TData>) {
+  const t = useT();
   const handlePageSizeChange = useCallback(
     (value: string) => {
       onPageSizeChange(Number(value));
@@ -83,7 +85,7 @@ export function DataTable<TData extends RowData>({
       return (
         <TableRow>
           <TableCell colSpan={columns.length} className="h-24 text-center">
-            No results found.
+            {t.common.noResults}
           </TableCell>
         </TableRow>
       );
@@ -120,7 +122,7 @@ export function DataTable<TData extends RowData>({
       );
     }
     if (data.length === 0) {
-      return <li className="py-8 text-center text-sm">No results found.</li>;
+      return <li className="py-8 text-center text-sm">{t.common.noResults}</li>;
     }
     return data.map((entry) => (
       <li key={getRowId(entry)}>{renderMobileRow(entry)}</li>
@@ -130,7 +132,7 @@ export function DataTable<TData extends RowData>({
     <div id="query-logs-table">
       {renderMobileRow ? (
         <ul
-          aria-label="Query log entries"
+          aria-label={t.queryLogs.entries}
           className="divide-y divide-border/60 overflow-hidden rounded-xl border bg-card/30 md:hidden"
           aria-busy={isLoading}
         >
@@ -144,7 +146,7 @@ export function DataTable<TData extends RowData>({
         )}
       >
         <div className="overflow-y-auto">
-          <Table aria-label="Query logs" aria-busy={isLoading}>
+          <Table aria-label={t.queryLogs.table} aria-busy={isLoading}>
             <TableHeader>
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow key={headerGroup.id}>
@@ -161,7 +163,7 @@ export function DataTable<TData extends RowData>({
                 </TableRow>
               ))}
             </TableHeader>
-            <TableBody aria-label="Query log entries" aria-busy={isLoading}>
+            <TableBody aria-label={t.queryLogs.entries} aria-busy={isLoading}>
               {renderDesktopRows()}
             </TableBody>
           </Table>
@@ -174,11 +176,11 @@ export function DataTable<TData extends RowData>({
             onValueChange={handlePageSizeChange}
           >
             <SelectTrigger
-              aria-label="Rows per page"
+              aria-label={t.queryLogs.rowsPerPage}
               size="responsive"
               className="w-auto min-w-24"
             >
-              <SelectValue>{pageSize} rows</SelectValue>
+              <SelectValue>{t.common.rows(pageSize)}</SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="10">10</SelectItem>
@@ -190,7 +192,7 @@ export function DataTable<TData extends RowData>({
         </div>
 
         <PaginationControls
-          label="Query log pagination"
+          label={t.queryLogs.pagination}
           pageIndex={pageIndex}
           pageCount={pageCount}
           hasNextPage={hasNextPage}

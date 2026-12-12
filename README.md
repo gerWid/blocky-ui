@@ -7,6 +7,9 @@ BlockyUI is a modern companion dashboard for your [Blocky DNS](https://github.co
 ## ✨ Key Features
 
 - DNS blocking controls with optional timed disable presets
+- Settings page to edit Blocky's configuration and list files, with automatic backups and a Blocky restart that rolls back if Blocky fails to start (see `blockyConfig` in [blocky-ui.example.yml](blocky-ui.example.yml))
+- Optional password sign-in
+- English and German interface
 - DNS query tool to test domain blocking and filtering rules
 - One-click cache clearing and list refresh
 - Search through query logs and filter them (requires [query logging](https://0xerr0r.github.io/blocky/latest/configuration/#query-logging) configured on Blocky)

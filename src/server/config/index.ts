@@ -97,7 +97,18 @@ async function loadConfiguration(): Promise<Configuration> {
       resolveFieldFiles("logSources", "target"),
     ]);
 
-    return parseConfiguration({ ...config, servers, logSources });
+    const auth = config.auth
+      ? {
+          ...config.auth,
+          password: await resolveFileValues(
+            config.auth.password,
+            ["auth", "password"],
+            isRaw,
+          ),
+        }
+      : undefined;
+
+    return parseConfiguration({ ...config, auth, servers, logSources });
   }
 
   const configuredSource = env.QUERY_LOG_TYPE

@@ -1,6 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { expect, it, vi } from "vitest";
 import { useServerCommand } from "~/hooks/use-server-command";
+import { en } from "~/i18n/messages/en";
 
 const mocks = vi.hoisted(() => ({
   statusKey: ["blockingStatus", "home"],
@@ -39,6 +40,8 @@ vi.mock("~/components/dashboard/server-context", () => ({
     selection: { selected: () => ["home"] },
   }),
 }));
+
+vi.mock("~/i18n/provider", () => ({ useT: () => en }));
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: mocks.error },

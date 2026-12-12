@@ -34,6 +34,28 @@ servers:
       # Omit hostname if this source contains logs from only this server.
       hostname: blocky
 
+    # Optional: edit this server's Blocky configuration from BlockyUI.
+    # Mount Blocky's config folder into BlockyUI with write access.
+    # blockyConfig:
+    #   # config.yml of this Blocky instance, as seen by BlockyUI.
+    #   file: /blocky/config.yml
+    #   # Maps folders inside the Blocky container to folders in BlockyUI, so
+    #   # local list files such as /app/config/allowlist.txt can be edited.
+    #   # Only files referenced by the configuration can be edited.
+    #   pathMap:
+    #     /app/config: /blocky
+    #   # Backups kept per file before it is overwritten. Default: 7
+    #   backups: 7
+    #   # Folder for backups. Default: blocky-ui-backups next to the config file.
+    #   # backupDirectory: /blocky/blocky-ui-backups
+    #   # Docker container to restart after the configuration changed. Blocky
+    #   # only reads config.yml at startup; list files are reloaded without a
+    #   # restart. If Blocky does not come back, the previous configuration is
+    #   # restored automatically. Without container, restart Blocky yourself.
+    #   container: blocky
+    #   # Seconds to wait for Blocky after a restart. Default: 90
+    #   # restartTimeout: 90
+
   # Add more entries under servers to connect other Blocky instances.
   # raspberry:
   #   name: Raspberry Pi
@@ -112,3 +134,20 @@ logSources:
 
 # Optional label for the browser tab, separate from individual server names.
 # instanceName: Home DNS
+
+# Optional password for BlockyUI. Strongly recommended when blockyConfig is set,
+# because anyone who can open BlockyUI could otherwise change Blocky's settings.
+# Accepts file: references, for example a Docker secret. At least 8 characters.
+# auth:
+#   password: file:/run/secrets/blocky_ui_password
+#   # Days a sign-in stays valid. Default: 30
+#   sessionDays: 30
+
+# Docker Engine API used to restart Blocky containers (see blockyConfig.container).
+# Default: the socket below. Mount it into BlockyUI and give the container access,
+# for example with group_add set to the group ID of /var/run/docker.sock.
+# Or use a socket proxy that allows GET /containers/{name}/json and
+# POST /containers/{name}/restart.
+# docker:
+#   socket: /var/run/docker.sock
+#   # url: http://docker-socket-proxy:2375

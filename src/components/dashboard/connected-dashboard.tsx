@@ -11,6 +11,7 @@ import {
 import { demoServers } from "~/demo/config";
 import { useDemoConfiguration } from "~/demo/context";
 import { useServerSelection } from "~/hooks/use-server-selection";
+import { useT } from "~/i18n/provider";
 import type { RouterOutputs } from "~/trpc/react";
 import { useTRPC } from "~/trpc/react";
 
@@ -22,6 +23,7 @@ export function ConnectedDashboard({
   demoMode?: boolean;
 }) {
   const trpc = useTRPC();
+  const t = useT();
   const demo = useDemoConfiguration();
   const { data: configuredServers } = useQuery(
     trpc.servers.list.queryOptions(undefined, {
@@ -93,7 +95,10 @@ export function ConnectedDashboard({
     }
     return (
       <ActionTargets
-        actionLabel={scope === "query" ? "Run on" : "Apply to"}
+        actionLabel={
+          scope === "query" ? t.dashboard.runOn : t.dashboard.applyTo
+        }
+        showBlocking={scope === "blocking"}
         matchTriggerWidth={scope !== "query"}
         label={label}
         selected={selection.selected(scope)}
@@ -146,8 +151,8 @@ export function ConnectedDashboard({
         <div className="mb-6 space-y-3">
           {servers.length > 1 ? (
             <ServerSelector
-              label="Showing"
-              description="View statistics and logs by server"
+              label={t.dashboard.showing}
+              description={t.dashboard.showingDescription}
               selected={selection.selected("view")}
               servers={pickerServers}
               onToggle={toggles.view}
@@ -160,28 +165,28 @@ export function ConnectedDashboard({
             >
               {unreachable.length > 0 && (
                 <p className="text-amber-400">
-                  Unreachable:{" "}
-                  {unreachable.map((server) => server.name).join(", ")}
+                  {t.dashboard.unreachable(
+                    unreachable.map((server) => server.name).join(", "),
+                  )}
                 </p>
               )}
               {unavailableStatistics.length > 0 && (
                 <p className="text-amber-400">
-                  Statistics unavailable: {unavailableStatistics.join(", ")}
+                  {t.dashboard.statisticsUnavailable(
+                    unavailableStatistics.join(", "),
+                  )}
                 </p>
               )}
               {Boolean(statistics.error) && (
-                <p className="text-amber-400">
-                  Unable to load server statistics.
-                </p>
+                <p className="text-amber-400">{t.dashboard.statisticsFailed}</p>
               )}
               {failedSources.length > 0 && (
                 <p className="text-amber-400">
-                  Log queries failed: {failedSources.join(", ")}
+                  {t.dashboard.logQueriesFailed(failedSources.join(", "))}
                 </p>
               )}
               <p className="text-xs text-muted-foreground">
-                Showing available data. Stored logs do not require a live server
-                connection.
+                {t.dashboard.availableData}
               </p>
             </div>
           ) : null}
@@ -192,9 +197,12 @@ export function ConnectedDashboard({
         showServerColumn={
           servers.length > 1 || servers.some((server) => server.hasMappedLogs)
         }
-        blockingControls={controls("blocking", "Blocking targets")}
-        maintenanceControls={controls("maintenance", "Operation targets")}
-        queryControls={controls("query", "Query targets")}
+        blockingControls={controls("blocking", t.dashboard.blockingTargets)}
+        maintenanceControls={controls(
+          "maintenance",
+          t.dashboard.operationTargets,
+        )}
+        queryControls={controls("query", t.dashboard.queryTargets)}
       />
     </ServerContext>
   );

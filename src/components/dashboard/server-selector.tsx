@@ -13,6 +13,8 @@ import {
 } from "~/components/ui/popover";
 import { Switch } from "~/components/ui/switch";
 import { useCountdown } from "~/hooks/use-countdown";
+import type { Messages } from "~/i18n/messages/en";
+import { useT } from "~/i18n/provider";
 import { cn } from "~/lib/utils";
 export interface PickerServer {
   id: string;
@@ -26,6 +28,7 @@ export interface PickerServer {
 
 interface SelectionProps {
   label: string;
+  showBlocking?: boolean;
   selected: string[];
   servers: PickerServer[];
   onToggle: (id: string) => void;
@@ -37,13 +40,14 @@ function healthColor(online: boolean | undefined) {
   }
   return online ? "bg-emerald-400" : "bg-amber-400";
 }
-function healthLabel(online: boolean | undefined) {
+function healthLabel(online: boolean | undefined, t: Messages["serverPicker"]) {
   if (online === undefined) {
-    return "Connecting";
+    return t.connecting;
   }
-  return online ? "Online" : "Unreachable";
+  return online ? t.online : t.unreachable;
 }
 function Health({ server }: { server: PickerServer }) {
+  const t = useT().serverPicker;
   return (
     <span
       className={cn(
@@ -57,20 +61,21 @@ function Health({ server }: { server: PickerServer }) {
           healthColor(server.online),
         )}
       />
-      {healthLabel(server.online)}
+      {healthLabel(server.online, t)}
     </span>
   );
 }
 
 function BlockingLabel({ server }: { server: PickerServer }) {
+  const t = useT().serverPicker;
   const remaining = useCountdown(
     server.autoEnableInSec,
     server.statusUpdatedAt ?? 0,
   );
   const disabledLabel = remaining
-    ? `Off · ${Math.ceil(remaining / 60)}m`
-    : "Blocking off";
-  const blockingLabel = server.blocking ? "Blocking on" : disabledLabel;
+    ? t.offFor(Math.ceil(remaining / 60))
+    : t.blockingOff;
+  const blockingLabel = server.blocking ? t.blockingOn : disabledLabel;
   return (
     <StatusBadge
       tone={server.blocking ? "success" : "danger"}
@@ -78,9 +83,9 @@ function BlockingLabel({ server }: { server: PickerServer }) {
       title={
         [
           server.disabledGroups?.length
-            ? `Disabled groups: ${server.disabledGroups.join(", ")}`
+            ? t.disabledGroups(server.disabledGroups.join(", "))
             : undefined,
-          remaining ? `Blocking re-enables in ${remaining} seconds` : undefined,
+          remaining ? t.reenablesIn(remaining) : undefined,
         ]
           .filter(Boolean)
           .join(". ") || undefined
@@ -97,6 +102,7 @@ function BlockingLabel({ server }: { server: PickerServer }) {
 function ServerOption({
   server,
   label,
+  showBlocking,
   selected,
   onToggle,
 }: Omit<SelectionProps, "servers"> & { server: PickerServer }) {
@@ -112,9 +118,7 @@ function ServerOption({
         <span className="block truncate text-sm">{server.name}</span>
         <Health server={server} />
       </span>
-      {label === "Blocking targets" && server.online ? (
-        <BlockingLabel server={server} />
-      ) : null}
+      {showBlocking && server.online ? <BlockingLabel server={server} /> : null}
       <Switch
         id={id}
         aria-label={`${label}: ${server.name}`}
@@ -125,7 +129,14 @@ function ServerOption({
     </label>
   );
 }
-function ServerList({ label, selected, servers, onToggle }: SelectionProps) {
+function ServerList({
+  label,
+  showBlocking,
+  selected,
+  servers,
+  onToggle,
+}: SelectionProps) {
+  const t = useT().serverPicker;
   const [search, setSearch] = useState("");
   const matches = servers.filter((server) =>
     `${server.name} ${server.id}`.toLowerCase().includes(search.toLowerCase()),
@@ -139,8 +150,8 @@ function ServerList({ label, selected, servers, onToggle }: SelectionProps) {
       <div className="relative border-b p-2">
         <Search className="pointer-events-none absolute top-5 left-4 size-4 text-muted-foreground" />
         <Input
-          aria-label={`Search ${label}`}
-          placeholder="Find a server"
+          aria-label={t.search(label)}
+          placeholder={t.findServer}
           value={search}
           onChange={handleSearchChange}
           className="h-9 rounded-none border-0 bg-transparent pl-8 shadow-none focus-visible:ring-0 dark:bg-transparent"
@@ -153,13 +164,14 @@ function ServerList({ label, selected, servers, onToggle }: SelectionProps) {
               key={server.id}
               server={server}
               label={label}
+              showBlocking={showBlocking}
               selected={selected}
               onToggle={onToggle}
             />
           ))}
           {matches.length ? null : (
             <p className="px-3 py-5 text-sm text-muted-foreground">
-              No matching servers
+              {t.noMatches}
             </p>
           )}
         </div>
@@ -172,13 +184,14 @@ export function ServerSelector({
   description,
   ...props
 }: SelectionProps & { description: string }) {
+  const t = useT();
   const connecting = props.servers.some(
     (server) => server.online === undefined,
   );
   const selection =
     props.selected.length === props.servers.length
-      ? "All servers"
-      : `${props.selected.length} ${props.selected.length === 1 ? "server" : "servers"}`;
+      ? t.serverPicker.allServers
+      : t.common.servers(props.selected.length);
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -211,8 +224,11 @@ export function ServerSelector({
               )}
             />
             {connecting
-              ? "Connecting"
-              : `${props.servers.filter((server) => server.online).length}/${props.servers.length} online`}
+              ? t.serverPicker.connecting
+              : t.serverPicker.onlineCount(
+                  props.servers.filter((server) => server.online).length,
+                  props.servers.length,
+                )}
           </span>
           <ChevronDown className="size-4 text-muted-foreground" />
         </Button>
@@ -235,19 +251,20 @@ export function ActionTargets({
   matchTriggerWidth = true,
   ...props
 }: SelectionProps & { actionLabel: string; matchTriggerWidth?: boolean }) {
+  const t = useT();
   const selectedNames = props.servers
     .filter((server) => props.selected.includes(server.id))
     .map((server) => server.name);
   const summary =
     selectedNames.length === props.servers.length
-      ? `All ${props.servers.length} servers`
-      : `${selectedNames.length} ${selectedNames.length === 1 ? "server" : "servers"}`;
+      ? t.serverPicker.allCount(props.servers.length)
+      : t.common.servers(selectedNames.length);
   return (
     <Popover>
       <PopoverTrigger asChild>
         <Button
           variant="outline"
-          aria-label={`Choose ${props.label}`}
+          aria-label={t.serverPicker.choose(props.label)}
           className="h-auto w-full justify-start gap-3 p-3"
         >
           <ServerIcon className="size-5 shrink-0 text-muted-foreground" />
@@ -267,14 +284,13 @@ export function ActionTargets({
               props.selected.includes(server.id) && server.online === false,
           ) ? (
             <span className="text-xs text-amber-400">
-              {
+              {t.serverPicker.unreachableCount(
                 props.servers.filter(
                   (server) =>
                     props.selected.includes(server.id) &&
                     server.online === false,
-                ).length
-              }{" "}
-              unreachable
+                ).length,
+              )}
             </span>
           ) : null}
           <ChevronDown className="size-4 text-muted-foreground" />

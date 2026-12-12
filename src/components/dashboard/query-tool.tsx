@@ -22,6 +22,8 @@ import {
 } from "~/components/ui/select";
 import { Skeleton } from "~/components/ui/skeleton";
 import { useServerQuery } from "~/hooks/use-server-query";
+import { useT } from "~/i18n/provider";
+import { serverErrorMessage } from "~/i18n/server-errors";
 import { BLOCKY_DNS_RECORD_TYPES } from "~/lib/constants";
 import { cn } from "~/lib/utils";
 import type { RouterOutputs } from "~/trpc/react";
@@ -39,9 +41,10 @@ function QueryResultCard({
   name: string;
   children: ReactNode;
 }) {
+  const t = useT().queryTool;
   return (
     <section
-      aria-label={`Query result for ${name}`}
+      aria-label={t.resultFor(name)}
       className="overflow-hidden rounded-lg border bg-card"
     >
       <div className="flex items-center gap-2 border-b px-5 py-3 text-sm font-medium">
@@ -74,13 +77,14 @@ function QueryResultPane({
   answers,
   detail,
 }: QueryResult) {
+  const t = useT().queryTool;
   const occurrences = new Map<string, number>();
   const keyedAnswers = answers.map((answer) => {
     const occurrence = occurrences.get(answer) ?? 0;
     occurrences.set(answer, occurrence + 1);
     return { answer, key: JSON.stringify([answer, occurrence]) };
   });
-  const answerLabel = answers.length === 1 ? "answer" : "answers";
+  const answerLabel = t.answers(answers.length);
   const isBlocked = responseType === "BLOCKED";
 
   return (
@@ -95,7 +99,7 @@ function QueryResultPane({
           )}
         >
           <div className="flex items-center gap-2 text-xs tracking-widest uppercase">
-            <Radio className="h-3.5 w-3.5" /> Query outcome
+            <Radio className="h-3.5 w-3.5" /> {t.outcome}
           </div>
           <div className="mt-8 min-w-0">
             <p className="text-3xl font-black tracking-tight break-all">
@@ -118,10 +122,10 @@ function QueryResultPane({
       answers={
         <div className="flex max-h-64 min-h-0 min-w-0 flex-col gap-3 px-5 py-5 sm:border-l">
           <p className="text-xs tracking-wide text-muted-foreground uppercase">
-            DNS answers
+            {t.dnsAnswers}
           </p>
           {answers.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No answer returned</p>
+            <p className="text-sm text-muted-foreground">{t.noAnswer}</p>
           ) : (
             <div className="min-h-0 space-y-3 overflow-y-auto overscroll-contain pr-2">
               {keyedAnswers.map(({ answer, key }, index) => (
@@ -143,6 +147,7 @@ function QueryResultPane({
 }
 
 export function QueryTool({ controls }: { controls?: ReactNode }) {
+  const t = useT();
   const serverQuery = useServerQuery();
   const [query, setQuery] = useState("");
   const [type, setType] = useState<DNS_RECORD_TYPE>(BLOCKY_DNS_RECORD_TYPES[0]);
@@ -170,35 +175,35 @@ export function QueryTool({ controls }: { controls?: ReactNode }) {
     [],
   );
   return (
-    <Card role="region" aria-label="Query Tool">
+    <Card role="region" aria-label={t.queryTool.title}>
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center justify-between gap-2">
           <span className="flex items-center gap-2">
             <Search className="h-5 w-5" />
-            Query Tool
+            {t.queryTool.title}
           </span>
         </CardTitle>
-        <CardDescription>Test DNS resolution for a domain</CardDescription>
+        <CardDescription>{t.queryTool.description}</CardDescription>
       </CardHeader>
       <CardContent>
         <ActionLayout controls={controls}>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="flex flex-col gap-2 sm:flex-row">
               <Input
-                aria-label="Domain to query"
+                aria-label={t.queryTool.domainLabel}
                 controlSize="responsive"
-                placeholder="Enter domain (e.g., example.com)"
+                placeholder={t.queryTool.domainPlaceholder}
                 value={query}
                 onChange={handleQueryChange}
                 className="sm:flex-1"
               />
               <Select value={type} onValueChange={handleTypeChange}>
                 <SelectTrigger
-                  aria-label="DNS record type"
+                  aria-label={t.queryTool.recordType}
                   size="responsive"
                   className="w-full sm:w-26"
                 >
-                  <SelectValue placeholder="Type" />
+                  <SelectValue placeholder={t.queryTool.type} />
                 </SelectTrigger>
                 <SelectContent>
                   {BLOCKY_DNS_RECORD_TYPES.map((recordType) => (
@@ -216,7 +221,7 @@ export function QueryTool({ controls }: { controls?: ReactNode }) {
                 className="flex items-center justify-center gap-2"
               >
                 <Search className="h-4 w-4" />
-                Query
+                {t.queryTool.submit}
               </Button>
             </div>
           </form>
@@ -224,7 +229,7 @@ export function QueryTool({ controls }: { controls?: ReactNode }) {
           {serverQuery.results.length > 0 || serverQuery.isPending ? (
             <div className="@container mt-5">
               <section
-                aria-label="DNS query results"
+                aria-label={t.queryTool.results}
                 aria-live="polite"
                 aria-busy={serverQuery.isPending}
                 // biome-ignore lint/a11y/noNoninteractiveTabindex: Safari needs explicit focus to let keyboard users scroll this results panel.
@@ -268,7 +273,7 @@ export function QueryTool({ controls }: { controls?: ReactNode }) {
                         <QueryResultPane {...result.data} />
                       ) : (
                         <p className="px-5 py-5 text-sm text-destructive">
-                          {result.error.message}
+                          {serverErrorMessage(result.error, t)}
                         </p>
                       )}
                     </QueryResultCard>

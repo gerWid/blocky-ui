@@ -9,6 +9,7 @@ function createDemoScenario(count: DemoServerCount) {
   const servers = demoServers(count);
   const configuration: Configuration = {
     demoMode: true,
+    docker: { socket: "/var/run/docker.sock" },
     servers: Object.fromEntries(
       servers.map(({ id, name }) => [
         id,
