@@ -1,5 +1,6 @@
 import type { Configuration } from "~/server/config/schema";
 import { initializeLogSource } from "~/server/logs/factory";
+import { sourceTimeZone } from "~/server/logs/source-time-zone";
 import { normalizeLogTimestamp } from "~/server/logs/timestamp";
 import type { LogEntry, LogProvider, LogScope } from "~/server/logs/types";
 
@@ -53,6 +54,8 @@ export function createLogSources(
         ) {
           return [];
         }
+        const source = configuration.logSources[sourceId];
+        const timeZone = source ? sourceTimeZone(source) : "utc";
         const scope: LogScope = {
           excludedHostnames: owners
             .flatMap(([id, server]) =>
@@ -79,7 +82,7 @@ export function createLogSources(
               const identified = owner ?? dedicated;
               return {
                 ...entry,
-                requestTs: normalizeLogTimestamp(entry.requestTs),
+                requestTs: normalizeLogTimestamp(entry.requestTs, timeZone),
                 sourceId,
                 serverId: identified?.[0] ?? null,
               };

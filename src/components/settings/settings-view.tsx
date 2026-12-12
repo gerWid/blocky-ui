@@ -10,7 +10,6 @@ import {
   Filter,
   Globe,
   History,
-  Info,
   ListFilter,
   LoaderCircle,
   Network,
@@ -308,12 +307,6 @@ function ServerSettings({ serverId }: { serverId: string }) {
               {data.canRestart ? s.restarting : s.saving}
             </div>
           ) : null}
-          {data.canRestart ? null : (
-            <p className="flex items-start gap-2 rounded-lg border bg-card px-4 py-3 text-xs text-muted-foreground">
-              <Info className="mt-0.5 size-4 shrink-0" />
-              {s.noRestart}
-            </p>
-          )}
           <div
             aria-busy={saving}
             className={cn(saving && "pointer-events-none opacity-60")}

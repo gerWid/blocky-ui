@@ -60,7 +60,7 @@ export function notifySaved(
       duration: 15_000,
     });
   } else {
-    toast.success(s.manualRestart, { duration: 10_000 });
+    toast.success(s.manualRestart, { duration: 10_000, richColors: true });
   }
 }
 

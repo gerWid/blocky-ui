@@ -1,5 +1,6 @@
 import { parseDocument } from "yaml";
 import { z } from "zod";
+import { isTimeZone } from "~/server/logs/timestamp";
 
 const idSchema = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/u);
 const headersSchema = z.record(z.string(), z.string());
@@ -27,6 +28,7 @@ const sourceSchema = z
       type: z.enum(["mysql", "postgresql", "timescale"]),
       target: z.union([z.string().min(1), databaseTargetSchema]),
       consoleProvider: z.literal("victorialogs").optional(),
+      timezone: z.string().min(1).optional(),
     }),
     z.strictObject({
       type: z.enum(["sqlite", "csv", "csv-client", "console"]),
@@ -47,6 +49,22 @@ const sourceSchema = z
         message:
           "Due to upstream driver limitations, IPv6 addresses are not supported here. Use a hostname or IPv4 address.",
       });
+    }
+
+    if ("timezone" in source && source.timezone !== undefined) {
+      if (source.type !== "mysql") {
+        ctx.addIssue({
+          code: "custom",
+          path: ["timezone"],
+          message: "Only supported for MySQL logs",
+        });
+      } else if (!isTimeZone(source.timezone)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["timezone"],
+          message: "Unknown time zone, use a name such as Europe/Berlin",
+        });
+      }
     }
 
     if (source.type === "console" && !source.consoleProvider) {

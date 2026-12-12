@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { parseConfigurationYaml } from "~/server/config/schema";
+import {
+  parseConfiguration,
+  parseConfigurationYaml,
+} from "~/server/config/schema";
 
 const invalidYamlPattern = /^Invalid YAML in Blocky UI configuration$/u;
 const invalidSourcePattern =
@@ -198,4 +201,43 @@ logSources:
       ${field}
 `),
   ).toThrow(invalidConfigPattern);
+});
+
+describe("log source time zones", () => {
+  const configuration = (source: Record<string, unknown>) =>
+    parseConfiguration({
+      servers: { home: { url: "http://blocky:4000" } },
+      logSources: { home: source },
+    });
+
+  it("accepts an IANA time zone for MySQL logs", () => {
+    expect(
+      configuration({
+        type: "mysql",
+        target: "mysql://blocky@db/blocky",
+        timezone: "Europe/Berlin",
+      }).logSources.home,
+    ).toMatchObject({ timezone: "Europe/Berlin" });
+  });
+
+  it.each([
+    [
+      {
+        type: "mysql",
+        target: "mysql://blocky@db/blocky",
+        timezone: "Nowhere/City",
+      },
+      "Unknown time zone",
+    ],
+    [
+      {
+        type: "postgresql",
+        target: "postgresql://db/blocky",
+        timezone: "Europe/Berlin",
+      },
+      "Only supported for MySQL logs",
+    ],
+  ])("rejects unsupported time zone settings", (source, message) => {
+    expect(() => configuration(source)).toThrow(message);
+  });
 });

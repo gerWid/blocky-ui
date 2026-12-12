@@ -7,6 +7,7 @@ import { CsvClientLogProvider } from "~/server/logs/csv/client-provider";
 import { CsvLogProvider } from "~/server/logs/csv/provider";
 import { MySQLLogProvider } from "~/server/logs/mysql/provider";
 import { PostgreSQLLogProvider } from "~/server/logs/postgres/provider";
+import { sourceTimeZone } from "~/server/logs/source-time-zone";
 import type { LogProvider } from "~/server/logs/types";
 import { VictoriaLogsProvider } from "~/server/logs/victorialogs/provider";
 
@@ -36,6 +37,7 @@ export async function initializeLogSource(
       return new MySQLLogProvider({
         target: source.target,
         connections: connections.mysql,
+        timeZone: sourceTimeZone(source),
       });
     case "postgresql":
     case "timescale":

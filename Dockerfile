@@ -19,7 +19,7 @@ ENV NODE_ENV=production
 
 LABEL org.opencontainers.image.source="https://github.com/GabeDuarteM/blocky-ui"
 
-RUN apk add --no-cache nodejs \
+RUN apk add --no-cache nodejs tzdata \
   && addgroup --system --gid 1001 nodejs \
   && adduser --system --uid 1001 nextjs
 

@@ -72,6 +72,11 @@ logSources:
   home:
     # Match queryLog.type in Blocky's configuration.
     type: mysql
+    # Optional, MySQL only: time zone of the stored timestamps, which MySQL
+    # keeps without an offset. Blocky writes its own local time when its
+    # queryLog.target contains loc=Local. Default: the TZ environment variable
+    # of BlockyUI (for example TZ=Europe/Berlin), otherwise UTC.
+    # timezone: Europe/Berlin
     # Connect to the same database as Blocky's queryLog.target.
     # MySQL, PostgreSQL, and Timescale support this object format.
     # All string values in target accept file: or file:// references, including

@@ -448,8 +448,6 @@ export const en = {
       "Blocky's configuration contains values BlockyUI cannot edit safely. Fix them in config.yml first:",
     restarting: "Saving and restarting Blocky. This can take a minute …",
     saving: "Saving …",
-    noRestart:
-      "BlockyUI cannot restart Blocky for this server (blockyConfig.container is not set). Restart Blocky yourself after saving; list files apply without a restart.",
     discardTitle: "Discard unsaved changes?",
     discardDescription:
       "This section has changes that have not been saved yet.",
@@ -482,7 +480,8 @@ export const en = {
       unchanged: "Nothing changed.",
       restarted: "Saved. Blocky restarted with the new settings.",
       restartFailed: "Saved, but Blocky could not be restarted",
-      manualRestart: "Saved. Restart Blocky to apply the changes.",
+      manualRestart:
+        "Saved. Restart the Blocky container to apply the new configuration.",
     },
     startStrategies: {
       default: "Default (blocking)",

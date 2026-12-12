@@ -161,6 +161,7 @@ function databaseConnectionUrl(
 export async function setupMysql(
   entries: LogEntry[],
   password = "test",
+  timeZone?: string,
 ): Promise<{
   provider: MySQLLogProvider;
   container: StartedMySqlContainer;
@@ -191,7 +192,7 @@ export async function setupMysql(
       await connection.end();
     }
 
-    const provider = new MySQLLogProvider({ target });
+    const provider = new MySQLLogProvider({ target, timeZone });
     return { provider, container };
   } catch (error) {
     await container.stop();

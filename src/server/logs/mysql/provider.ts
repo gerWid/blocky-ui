@@ -22,6 +22,7 @@ export class MySQLLogProvider extends BaseSqlLogProvider {
   constructor(options: {
     target: string | DatabaseTarget;
     connections?: Map<string, ReturnType<typeof createPool>>;
+    timeZone?: string;
   }) {
     const pool = cachedConnection(options.target, options.connections, () => {
       if (typeof options.target === "string") {
@@ -40,6 +41,7 @@ export class MySQLLogProvider extends BaseSqlLogProvider {
     const db = drizzle(pool, { schema: { logEntries }, mode: "default" });
 
     super({
+      timeZone: options.timeZone,
       columns: logEntries,
       select: (fields, indexHints) =>
         db.select(fields).from(logEntries, indexHints).$dynamic(),

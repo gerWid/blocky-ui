@@ -17,6 +17,7 @@ import {
 import type { TimeRange } from "~/lib/constants";
 import { getTimeRangeConfig } from "~/server/logs/aggregation-utils";
 import { readQueryLogPage } from "~/server/logs/query-page";
+import { UTC, zonedDateParts } from "~/server/logs/timestamp";
 import type {
   LogEntry,
   LogProvider,
@@ -71,6 +72,8 @@ export interface BaseSqlLogProviderConfig {
     fields: Record<string, SQL>,
     indexHints?: { useIndex: string[] },
   ) => SqlQuery;
+  /** Time zone of timestamps stored without offset. Default: UTC */
+  timeZone?: string;
 }
 
 const likeWildcards = /[!%_]/gu;
@@ -83,15 +86,6 @@ export function containsIgnoringCase(column: Column, text: string): SQL {
   return sql`LOWER(${column}) LIKE LOWER(${pattern}) ESCAPE '!'`;
 }
 
-function getUtcDateParts(date: Date) {
-  return {
-    year: date.getUTCFullYear(),
-    month: String(date.getUTCMonth() + 1).padStart(2, "0"),
-    day: String(date.getUTCDate()).padStart(2, "0"),
-    hours: String(date.getUTCHours()).padStart(2, "0"),
-  };
-}
-
 /**
  * Abstract base class for SQL database log providers.
  * Subclasses can override any method if they need database-specific optimizations.
@@ -99,10 +93,12 @@ function getUtcDateParts(date: Date) {
 export abstract class BaseSqlLogProvider implements LogProvider {
   private readonly selectQuery: BaseSqlLogProviderConfig["select"];
   protected readonly columns: LogEntriesColumns;
+  protected readonly timeZone: string;
 
   constructor(config: BaseSqlLogProviderConfig) {
     this.selectQuery = config.select;
     this.columns = config.columns;
+    this.timeZone = config.timeZone ?? UTC;
   }
 
   private select(
@@ -126,12 +122,9 @@ export abstract class BaseSqlLogProvider implements LogProvider {
    */
   protected abstract getBucketExpression(range: TimeRange): SQL;
 
-  // biome-ignore lint/style/useThisInClassMethods: Default hook that subclasses override.
   protected formatDateTimeForFilter(date: Date): string {
-    const { year, month, day, hours } = getUtcDateParts(date);
-    const minutes = String(date.getUTCMinutes()).padStart(2, "0");
-    const seconds = String(date.getUTCSeconds()).padStart(2, "0");
-    const milliseconds = String(date.getUTCMilliseconds()).padStart(3, "0");
+    const { year, month, day, hours, minutes, seconds, milliseconds } =
+      zonedDateParts(date, this.timeZone);
 
     return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}.${milliseconds}`;
   }
@@ -411,7 +404,13 @@ export abstract class BaseSqlLogProvider implements LogProvider {
       .groupBy(sql`${bucketExpr}`)
       .orderBy(sql`${bucketExpr}`);
 
-    return fillTimeBuckets(result, startTime, interval, options.range);
+    return fillTimeBuckets(
+      result,
+      startTime,
+      interval,
+      options.range,
+      this.timeZone,
+    );
   }
 
   async getTopDomains(
@@ -564,6 +563,7 @@ function fillTimeBuckets(
   startTime: Date,
   interval: number,
   range: TimeRange,
+  timeZone: string,
 ): QueriesOverTimeEntry[] {
   const dataMap = new Map(data.map((d) => [d.timeBucket, d]));
   const results: QueriesOverTimeEntry[] = [];
@@ -572,7 +572,7 @@ function fillTimeBuckets(
 
   while (current <= now) {
     const date = new Date(current);
-    const key = formatDateForRange(date, range);
+    const key = formatDateForRange(date, range, timeZone);
 
     const entry = dataMap.get(key);
     results.push({
@@ -591,23 +591,28 @@ function fillTimeBuckets(
 /**
  * Formats a date to match the SQL bucket expression output.
  */
-function formatDateForRange(date: Date, range: TimeRange): string {
-  const { year, month, day, hours } = getUtcDateParts(date);
+function formatDateForRange(
+  date: Date,
+  range: TimeRange,
+  timeZone: string,
+): string {
+  const parts = zonedDateParts(date, timeZone);
+  const { year, month, day, hours } = parts;
 
   switch (range) {
     case "1h": {
-      const minutes = String(Math.floor(date.getUTCMinutes() / 5) * 5).padStart(
-        2,
-        "0",
-      );
+      const minutes = String(
+        Math.floor(Number(parts.minutes) / 5) * 5,
+      ).padStart(2, "0");
       return `${year}-${month}-${day} ${hours}:${minutes}`;
     }
     case "24h":
       return `${year}-${month}-${day} ${hours}:00`;
     case "7d": {
-      const flooredHours = String(
-        Math.floor(date.getUTCHours() / 6) * 6,
-      ).padStart(2, "0");
+      const flooredHours = String(Math.floor(Number(hours) / 6) * 6).padStart(
+        2,
+        "0",
+      );
       return `${year}-${month}-${day} ${flooredHours}:00`;
     }
     case "30d":

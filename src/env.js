@@ -29,6 +29,7 @@ export const env = createEnv({
       .optional(),
     DEMO_MODE: z.boolean().default(false),
     INSTANCE_NAME: z.string().optional(),
+    TZ: z.string().optional(),
   },
   /**
    * Specify your client-side environment variables schema here. This way you can ensure the app
@@ -61,6 +62,7 @@ export const env = createEnv({
       : process.env.BLOCKY_REQUEST_HEADERS,
     DEMO_MODE: process.env.DEMO_MODE === "true",
     INSTANCE_NAME: process.env.INSTANCE_NAME,
+    TZ: process.env.TZ,
   },
 
   /**

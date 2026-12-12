@@ -455,8 +455,6 @@ export const de: Messages = {
     restarting:
       "Speichere und starte Blocky neu. Das kann eine Minute dauern …",
     saving: "Speichere …",
-    noRestart:
-      "BlockyUI kann Blocky für diesen Server nicht neu starten (blockyConfig.container ist nicht gesetzt). Starte Blocky nach dem Speichern selbst neu; Listendateien wirken ohne Neustart.",
     discardTitle: "Ungespeicherte Änderungen verwerfen?",
     discardDescription:
       "In diesem Bereich gibt es Änderungen, die noch nicht gespeichert sind.",
@@ -492,7 +490,7 @@ export const de: Messages = {
       restartFailed:
         "Gespeichert, aber Blocky konnte nicht neu gestartet werden",
       manualRestart:
-        "Gespeichert. Blocky neu starten, damit die Änderungen wirken.",
+        "Gespeichert. Der Blocky-Container muss neu gestartet werden, um die neue Config zu übernehmen.",
     },
     startStrategies: {
       default: "Standard (blocking)",
