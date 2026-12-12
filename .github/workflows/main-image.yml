@@ -19,6 +19,8 @@ concurrency:
 jobs:
   publish:
     name: Publish main image
+    # Forks publish through container-image.yml.
+    if: github.repository == 'GabeDuarteM/blocky-ui'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

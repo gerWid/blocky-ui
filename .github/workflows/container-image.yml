@@ -1,0 +1,60 @@
+name: Container image
+
+# Builds the image for forks under the fork owner's GitHub Container Registry.
+# The upstream repository publishes through main-image.yml and release.yml.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: container-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    name: Publish image
+    if: github.repository != 'GabeDuarteM/blocky-ui'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Image name
+        id: image
+        shell: bash
+        env:
+          REPOSITORY: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          # Registry names must be lowercase.
+          image="ghcr.io/${REPOSITORY,,}"
+          {
+            echo "name=${image}"
+            echo "tags<<EOF"
+            echo "${image}:latest"
+            echo "${image}:main"
+            echo "${image}:sha-${SHA::7}"
+            echo "EOF"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: Publish image
+        uses: ./.github/actions/publish-docker-image
+        with:
+          ghcr-token: ${{ secrets.GITHUB_TOKEN }}
+          cache-ref: ${{ steps.image.outputs.name }}:buildcache
+          cache-policy: shared
+          platforms: linux/amd64,linux/arm64
+          tags: ${{ steps.image.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
