@@ -2,7 +2,7 @@ ARG BUILDER_PLATFORM=linux/amd64
 
 FROM --platform=${BUILDER_PLATFORM} node:24-alpine AS deps
 WORKDIR /app
-ARG BUN_VERSION=1.4.2
+ARG BUN_VERSION=1.4.5
 RUN apk add --no-cache g++ make python3 \
   && npm install --global bun@${BUN_VERSION}
 
@@ -13,7 +13,7 @@ FROM deps AS builder
 COPY . .
 RUN bun run build
 
-FROM alpine:3.24 AS runner
+FROM alpine:3.25 AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 

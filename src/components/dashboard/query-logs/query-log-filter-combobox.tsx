@@ -26,8 +26,7 @@ import { useT } from "~/i18n/provider";
 import { cn } from "~/lib/utils";
 
 export type QueryLogFilter =
-  | FilterValue
-  | { type: "domain-search"; value: string };
+  FilterValue | { type: "domain-search"; value: string };
 
 type FilterOption = NonNullable<QueryLogFilter> & { count: number | null };
 

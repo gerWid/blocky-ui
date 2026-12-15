@@ -155,6 +155,12 @@ function databaseConnectionUrl(
   url.username = encodeURIComponent(container.getUsername());
   url.password = encodeURIComponent(password);
   url.pathname = encodeURIComponent(container.getDatabase());
+  if (protocol === "mysql") {
+    // MySQL 8 test containers use caching_sha2_password without TLS; since
+    // mysql2 3.26 fetching the server's RSA key that way needs an explicit
+    // opt-in. Safe here: the container is local and throwaway.
+    url.searchParams.set("allowPublicKeyRetrieval", "true");
+  }
   return url.href;
 }
 
